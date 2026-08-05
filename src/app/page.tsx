@@ -329,12 +329,21 @@ export default function Home() {
                     </p>
                     {/* Affordance only — a real <button> here would nest an
                         interactive element inside the card's link. The whole
-                        card is the control; this makes that visible. */}
-                    <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-ink-700 px-4 py-2 font-mono text-xs text-subtle transition-colors group-hover:border-brand group-hover:bg-brand group-hover:text-ink-950">
+                        card is the control; this makes that visible.
+
+                        Filled rather than outlined on purpose: an outlined pill
+                        on ink-700 is this site's *badge* treatment (the
+                        synthetic-data labels use it), so it read as a label.
+                        Filled brand is used nowhere except real actions.
+
+                        group-active, not active: the pressed state has to fire
+                        when the card — the actual link — is pressed, not only
+                        when the pointer is over this span. */}
+                    <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 font-mono text-xs font-medium text-ink-950 transition-all duration-150 group-hover:bg-fg group-active:scale-[0.98] motion-reduce:transition-none">
                       Open case study
                       <ArrowRight
                         aria-hidden
-                        className="size-3.5 transition-transform group-hover:translate-x-0.5"
+                        className="size-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
                       />
                     </span>
                   </div>

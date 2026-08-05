@@ -37,6 +37,23 @@ test.describe("home", () => {
     ).toBeVisible();
   });
 
+  test("each work card carries a filled, pressable-looking affordance", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const pills = page.getByText("Open case study");
+    await expect(pills).toHaveCount(SYSTEMS.length);
+
+    // Regression: this shipped as an outlined pill, which is this site's badge
+    // treatment (the synthetic-data labels use it), so it read as a label
+    // rather than a control. It must stay filled.
+    const bg = await pills
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg).toBe("rgb(201, 241, 88)");
+  });
+
   test("reveal content is visible without relying on animation", async ({
     page,
   }) => {
