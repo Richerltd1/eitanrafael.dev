@@ -3,9 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 
 const FACE_COUNT = 7;
+/**
+ * WebP at q90 rather than the source PNGs: 46KB each instead of 830KB, at
+ * 45dB PSNR (imperceptible). The originals were 5.6MB for the set, on the one
+ * page that has to look competently built.
+ */
 const FACES = Array.from(
   { length: FACE_COUNT },
-  (_, i) => `/portraits/portrait-${i}.png`,
+  (_, i) => `/portraits/portrait-${i}.webp`,
 );
 
 /**
