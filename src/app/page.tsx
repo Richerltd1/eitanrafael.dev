@@ -2,8 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { projects } from "@/lib/projects";
 
-// TODO Eitan: add your email here and it will appear in the contact section.
-const EMAIL: string | null = null;
+const EMAIL: string | null = "eitan.rafael14@gmail.com";
 const LINKEDIN = "https://linkedin.com/in/eitan-rafael-86010738a";
 
 const CAPABILITIES = [
