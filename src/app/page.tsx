@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { HeroPortrait } from "@/components/hero-portrait";
 import { Reveal } from "@/components/reveal";
 import { projects } from "@/lib/projects";
@@ -10,12 +11,8 @@ const LINKEDIN = "https://linkedin.com/in/eitan-rafael-86010738a";
 const REVEAL =
   "opacity-0 translate-y-4 transition-all duration-700 ease-out data-inview:opacity-100 data-inview:translate-y-0 motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0";
 
-const DISCIPLINES = [
-  { mark: "×", label: "Automation" },
-  { mark: "✦", label: "Integration" },
-  { mark: "×", label: "AI agents" },
-  { mark: "✦", label: "Engineer" },
-];
+/** One mark for all four — the alternating "×" read as a delete icon. */
+const DISCIPLINES = ["Automation", "Integration", "AI agents", "Engineer"];
 
 const CAPABILITIES = [
   {
@@ -37,8 +34,12 @@ const PIPELINE = ["lead in", "webhook", "crm", "ai agent", "human"];
 
 export default function Home() {
   return (
+    /* overflow-x-clip: the portrait card is deliberately parked in the right
+       gutter with a negative margin when collapsed, which otherwise adds ~118px
+       of sideways scroll. `clip` rather than `hidden` so no scroll container is
+       created and the fixed aurora keeps behaving. */
     <div
-      className="min-h-screen bg-ink-950 font-display text-fg"
+      className="min-h-screen overflow-x-clip bg-ink-950 font-display text-fg"
       style={{
         backgroundImage: "linear-gradient(180deg, #0F131B 0%, #090C10 520px)",
         backgroundRepeat: "no-repeat",
@@ -125,12 +126,12 @@ export default function Home() {
                   ( ETHED )
                 </p>
                 <ul className="mt-10 grid gap-3 text-lg text-subtle motion-safe:animate-rise motion-safe:[animation-delay:260ms]">
-                  {DISCIPLINES.map((item) => (
-                    <li key={item.label} className="flex items-baseline gap-4">
+                  {DISCIPLINES.map((label) => (
+                    <li key={label} className="flex items-baseline gap-4">
                       <span aria-hidden className="font-mono text-sm text-brand">
-                        {item.mark}
+                        ✦
                       </span>
-                      {item.label}
+                      {label}
                     </li>
                   ))}
                 </ul>
@@ -326,6 +327,16 @@ export default function Home() {
                     <p className="mt-5 font-mono text-xs text-faint">
                       {project.stack.slice(0, 4).join(" · ")}
                     </p>
+                    {/* Affordance only — a real <button> here would nest an
+                        interactive element inside the card's link. The whole
+                        card is the control; this makes that visible. */}
+                    <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-ink-700 px-4 py-2 font-mono text-xs text-subtle transition-colors group-hover:border-brand group-hover:bg-brand group-hover:text-ink-950">
+                      Open case study
+                      <ArrowRight
+                        aria-hidden
+                        className="size-3.5 transition-transform group-hover:translate-x-0.5"
+                      />
+                    </span>
                   </div>
                   <dl className="flex gap-10 md:flex-col md:gap-5 md:border-l md:border-ink-700 md:pl-8">
                     {project.scale.slice(0, 2).map((stat) => (

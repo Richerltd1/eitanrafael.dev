@@ -46,6 +46,21 @@ test.describe("regressions", () => {
     });
   }
 
+  for (const route of ROUTES) {
+    test(`${route}: no horizontal overflow at desktop width`, async ({
+      page,
+    }) => {
+      await page.goto(route);
+      // The hero portrait parks itself in the right gutter with a negative
+      // margin, which once pushed the whole page sideways.
+      const overflow = await page.evaluate(() => {
+        const de = document.documentElement;
+        return de.scrollWidth - de.clientWidth;
+      });
+      expect(overflow, `sideways scroll on ${route}`).toBeLessThanOrEqual(0);
+    });
+  }
+
   for (const slug of ["command-center", "agents-hub", "richertask"]) {
     test(`${slug}: demo declares synthetic data`, async ({ page }) => {
       await page.goto(`/demo/${slug}`);
