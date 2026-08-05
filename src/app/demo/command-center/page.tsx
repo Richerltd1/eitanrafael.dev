@@ -148,7 +148,10 @@ export default function CommandCenterDemo() {
               </button>
             );
           })}
-          <span className="rounded-full border border-ink-700 px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
+          {/* Squared and borderless: on this site a bordered rounded-full pill
+              is a *button*, so the badge had to stop wearing that shape. Mono,
+              10px, uppercase and always-visible per the spec. */}
+          <span className="rounded-sm bg-ink-800 px-2 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
             Synthetic data
           </span>
         </div>

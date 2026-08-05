@@ -112,7 +112,8 @@ export default function AgentsHubDemo() {
             multi-agent · shared infrastructure
           </p>
         </div>
-        <span className="ms-auto rounded-full border border-ink-700 px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
+        {/* מרובע וללא מסגרת — צורת ה-pill המעוגלת שמורה לכפתורים. */}
+        <span className="ms-auto rounded-sm bg-ink-800 px-2 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
           נתונים סינתטיים
         </span>
       </div>

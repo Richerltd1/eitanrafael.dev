@@ -350,7 +350,7 @@ export default function RicherTaskDemo() {
           </div>
           <Badge
             variant="outline"
-            className="h-5 border-ink-700 bg-ink-800 px-2 text-[10.5px] text-subtle"
+            className="h-5 rounded-sm border-transparent bg-ink-800 px-2 text-[10.5px] text-subtle"
           >
             {selectedWorkspace
               ? selectedWorkspace.departmentLabel
@@ -359,7 +359,8 @@ export default function RicherTaskDemo() {
           <span className="ms-auto font-mono text-[10.5px] text-faint" dir="ltr">
             {TODAY_LABEL}
           </span>
-          <span className="rounded-full border border-ink-700 px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
+          {/* מרובע וללא מסגרת — צורת ה-pill המעוגלת שמורה לכפתורים. */}
+          <span className="rounded-sm bg-ink-800 px-2 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
             נתונים סינתטיים
           </span>
         </div>

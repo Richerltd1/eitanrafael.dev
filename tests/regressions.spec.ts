@@ -69,5 +69,22 @@ test.describe("regressions", () => {
       const body = await page.locator("body").innerText();
       expect(body).toMatch(/synthetic data|נתונים סינתטיים/i);
     });
+
+    test(`${slug}: the synthetic-data badge is not shaped like a button`, async ({
+      page,
+    }) => {
+      await page.goto(`/demo/${slug}`);
+
+      // A fully-rounded pill means "action" on this site. Labels must not wear
+      // that shape, or they read as pressable — which is what happened on the
+      // home page cards.
+      const radius = await page
+        .getByText(/^(Synthetic data|נתונים סינתטיים)$/)
+        .first()
+        .evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius));
+
+      expect(radius).toBeLessThan(9999);
+      expect(radius).toBeLessThanOrEqual(6);
+    });
   }
 });
