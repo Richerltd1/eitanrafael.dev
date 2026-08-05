@@ -31,18 +31,30 @@ import {
   type ThreadStatus,
 } from "./_data/fixtures";
 
-const STATUS_STYLE: Record<ThreadStatus, string> = {
-  "handed-off": "border-healthy/30 bg-healthy/10 text-healthy",
-  "meeting-booked": "border-healthy/30 bg-healthy/10 text-healthy",
-  qualifying: "border-warn/30 bg-warn/10 text-warn",
-  disqualified: "border-border bg-secondary text-muted-foreground",
-  escalated: "border-healthy/30 bg-healthy/10 text-healthy",
-  awaiting: "border-warn/30 bg-warn/10 text-warn",
-  retained: "border-healthy/30 bg-healthy/10 text-healthy",
-  churned: "border-fault/30 bg-fault/10 text-fault",
+/** כל סטטוס נושא גליף ולא רק צבע — נגישות לעיוורי צבעים. */
+const STATUS: Record<ThreadStatus, { glyph: string; cls: string }> = {
+  "handed-off": {
+    glyph: "●",
+    cls: "border-healthy/30 bg-healthy/10 text-healthy",
+  },
+  "meeting-booked": {
+    glyph: "●",
+    cls: "border-healthy/30 bg-healthy/10 text-healthy",
+  },
+  qualifying: { glyph: "▲", cls: "border-warn/30 bg-warn/10 text-warn" },
+  disqualified: { glyph: "–", cls: "border-ink-700 bg-ink-800 text-subtle" },
+  escalated: {
+    glyph: "●",
+    cls: "border-healthy/30 bg-healthy/10 text-healthy",
+  },
+  awaiting: { glyph: "▲", cls: "border-warn/30 bg-warn/10 text-warn" },
+  retained: { glyph: "●", cls: "border-healthy/30 bg-healthy/10 text-healthy" },
+  churned: { glyph: "✕", cls: "border-fault/30 bg-fault/10 text-fault" },
 };
 
-const FUNNEL_COLORS = ["#4aa8d8", "#3fd6a8", "#f5a524", "#8b7cf0"];
+/** ink-600 for inactive stages, accent for the live one — the funnel is not
+ *  status UI, so the decorative accent is correct here. */
+const FUNNEL_COLORS = ["#364050", "#364050", "#364050", "#C9F158"];
 
 export default function AgentsHubDemo() {
   const [statuses, setStatuses] = useState<Record<string, AgentStatus>>(
@@ -93,13 +105,16 @@ export default function AgentsHubDemo() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 border-b border-border px-6 py-4">
-        <div>
-          <h1 className="text-base font-medium">סוכני WhatsApp</h1>
-          <p className="font-mono text-xs text-muted-foreground" dir="ltr">
+      <div className="flex h-14 shrink-0 flex-wrap items-center gap-3 border-b border-ink-800 bg-ink-900 px-6">
+        <div className="flex items-baseline gap-3">
+          <h1 className="text-sm font-semibold">סוכני WhatsApp</h1>
+          <p className="font-mono text-xs text-faint" dir="ltr">
             multi-agent · shared infrastructure
           </p>
         </div>
+        <span className="ms-auto rounded-full border border-ink-700 px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
+          נתונים סינתטיים
+        </span>
       </div>
 
       <div className="min-w-0 flex-1 overflow-auto px-6 py-6">
@@ -140,12 +155,22 @@ export default function AgentsHubDemo() {
                     >
                     <div className="flex items-start gap-2">
                       <span
-                        className={`mt-1.5 size-2 shrink-0 rounded-full ${
-                          status === "active" ? "bg-healthy" : "bg-muted-foreground"
+                        aria-hidden
+                        className={`mt-0.5 font-mono text-[11px] ${
+                          status === "active" ? "text-healthy" : "text-warn"
                         }`}
-                      />
-                      <span className="text-sm leading-tight font-medium">
+                      >
+                        {status === "active" ? "●" : "▲"}
+                      </span>
+                      <span className="text-sm leading-tight font-medium text-fg">
                         {a.name}
+                      </span>
+                      <span
+                        className={`ms-auto shrink-0 font-mono text-[10px] ${
+                          status === "active" ? "text-healthy" : "text-warn"
+                        }`}
+                      >
+                        {status === "active" ? "פעיל" : "מושהה"}
                       </span>
                     </div>
                     <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
@@ -233,8 +258,11 @@ export default function AgentsHubDemo() {
                       </div>
                       <Badge
                         variant="outline"
-                        className={`w-fit text-[10px] ${STATUS_STYLE[t.status]}`}
+                        className={`flex w-fit items-center gap-1.5 text-[10px] ${STATUS[t.status].cls}`}
                       >
+                        <span aria-hidden className="font-mono">
+                          {STATUS[t.status].glyph}
+                        </span>
                         {THREAD_STATUS_LABEL[t.status]}
                       </Badge>
                     </button>
@@ -267,26 +295,32 @@ export default function AgentsHubDemo() {
                 <div className="flex-1 space-y-3 overflow-auto p-4">
                   {shown.map((m, i) =>
                     m.from === "system" ? (
-                      <p
-                        key={i}
-                        className="mx-auto w-fit rounded-full border border-border bg-secondary px-3 py-1 font-mono text-[10px] text-muted-foreground"
-                      >
-                        {m.text}
-                      </p>
+                      /* רגע ההעברה לאדם — שורת מפריד ברוחב מלא, לא בועה. */
+                      <div key={i} className="flex items-center gap-3 py-1">
+                        <span className="h-px flex-1 bg-ink-800" />
+                        <span className="flex items-center gap-2 rounded-full border border-warn/30 bg-warn/10 px-3 py-1 font-mono text-[10px] text-warn">
+                          <span aria-hidden>▲</span>
+                          {m.text}
+                        </span>
+                        <span className="h-px flex-1 bg-ink-800" />
+                      </div>
                     ) : (
                       <div
                         key={i}
                         className={`flex ${m.from === "agent" ? "justify-start" : "justify-end"}`}
                       >
                         <div
-                          className={`max-w-[78%] rounded-lg px-3 py-2 text-[13px] leading-relaxed ${
+                          className={`max-w-[78%] rounded-lg px-3 py-2 text-[13px] leading-relaxed text-fg ${
                             m.from === "agent"
-                              ? "bg-secondary text-foreground"
-                              : "bg-healthy/12 text-foreground"
+                              ? "bg-ink-800"
+                              : "border border-ink-700 bg-ink-900"
                           }`}
                         >
                           {m.text}
-                          <span className="mt-1 block font-mono text-[9px] text-muted-foreground">
+                          <span
+                            className="mt-1 block font-mono text-[9px] text-faint"
+                            dir="ltr"
+                          >
                             {m.at}
                           </span>
                         </div>

@@ -165,10 +165,10 @@ export const STATUS_TONE: Record<
   { text: string; chip: string; dot: string; bar: string }
 > = {
   planned: {
-    text: "text-sky-400",
-    chip: "border-sky-400/30 bg-sky-400/10 text-sky-300",
-    dot: "bg-sky-400",
-    bar: "bg-sky-400",
+    text: "text-subtle",
+    chip: "border-ink-700 bg-ink-800 text-subtle",
+    dot: "bg-ink-600",
+    bar: "bg-ink-600",
   },
   in_progress: {
     text: "text-warn",
@@ -189,10 +189,10 @@ export const STATUS_TONE: Record<
     bar: "bg-fault",
   },
   carried_over: {
-    text: "text-violet-400",
-    chip: "border-violet-400/30 bg-violet-400/10 text-violet-300",
-    dot: "bg-violet-400",
-    bar: "bg-violet-400",
+    text: "text-accent",
+    chip: "border-accent/30 bg-accent/10 text-accent",
+    dot: "bg-accent",
+    bar: "bg-accent",
   },
 };
 
@@ -205,7 +205,7 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
 export const PRIORITY_TONE: Record<Priority, string> = {
   High: "border-fault/30 bg-fault/10 text-fault",
   Medium: "border-warn/30 bg-warn/10 text-warn",
-  Low: "border-sky-400/25 bg-sky-400/10 text-sky-300",
+  Low: "border-ink-700 bg-ink-800 text-subtle",
 };
 
 /* ------------------------------------------------------------------- estate  */

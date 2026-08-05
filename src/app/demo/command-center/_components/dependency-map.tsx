@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ReactFlow,
   Background,
@@ -28,47 +28,74 @@ const KIND_LABEL: Record<GraphNodeKind, string> = {
   outbound: "Outbound",
 };
 
-const HEALTH_DOT: Record<Health, string> = {
-  healthy: "bg-healthy",
-  warning: "bg-warn",
-  failing: "bg-fault",
+/** Glyph + colour, so state never depends on colour alone. */
+const HEALTH: Record<Health, { glyph: string; text: string; edge: string }> = {
+  healthy: { glyph: "●", text: "text-healthy", edge: "bg-healthy" },
+  warning: { glyph: "▲", text: "text-warn", edge: "bg-warn" },
+  failing: { glyph: "✕", text: "text-fault", edge: "bg-fault" },
 };
+
+type NodeState = "idle" | "selected" | "downstream" | "dimmed";
 
 type ChainNodeData = {
   label: string;
   sub: string;
   kind: GraphNodeKind;
   health: Health;
-  state: "idle" | "selected" | "downstream" | "dimmed";
+  state: NodeState;
+  onSelect: () => void;
 };
 
 function ChainNode({ data }: NodeProps) {
   const d = data as unknown as ChainNodeData;
+  const health = HEALTH[d.health];
+
   const ring =
     d.state === "selected"
-      ? "border-healthy shadow-[0_0_0_1px_rgba(63,214,168,0.6),0_0_24px_rgba(63,214,168,0.25)]"
+      ? "border-brand ring-3 ring-brand/20"
       : d.state === "downstream"
-        ? "border-warn/70"
+        ? "border-fault/40"
         : d.state === "dimmed"
-          ? "border-border opacity-35"
-          : "border-border";
+          ? "border-ink-700 opacity-35 pointer-events-none"
+          : d.health === "failing"
+            ? "border-fault/40"
+            : "border-ink-700";
 
   return (
     <div
-      className={`w-[168px] rounded-md border bg-card px-3 py-2.5 transition-all duration-200 ${ring}`}
+      role="button"
+      tabIndex={d.state === "dimmed" ? -1 : 0}
+      aria-label={`${d.label}, ${d.sub}, ${d.health}`}
+      onKeyDown={(e) => {
+        // Keyboard parity with clicking the node.
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          d.onSelect();
+        }
+      }}
+      className={`relative flex h-16 w-[220px] items-center overflow-hidden rounded-md border bg-ink-900 pr-3 pl-4 transition-all duration-200 ${ring}`}
     >
-      <Handle type="target" position={Position.Left} className="!bg-border" />
-      <div className="flex items-center gap-1.5">
-        <span className={`size-1.5 rounded-full ${HEALTH_DOT[d.health]}`} />
-        <span className="font-mono text-[9px] tracking-wider text-muted-foreground uppercase">
-          {KIND_LABEL[d.kind]}
-        </span>
+      {/* 6px status edge — the fastest read on the node. */}
+      <span
+        aria-hidden
+        className={`absolute inset-y-0 left-0 w-1.5 ${health.edge}`}
+      />
+      <Handle type="target" position={Position.Left} className="!bg-ink-600" />
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5">
+          <span aria-hidden className={`font-mono text-[10px] ${health.text}`}>
+            {health.glyph}
+          </span>
+          <span className="font-mono text-[9px] tracking-wider text-faint uppercase">
+            {KIND_LABEL[d.kind]}
+          </span>
+        </div>
+        <p className="truncate text-xs leading-tight font-medium text-fg">
+          {d.label}
+        </p>
+        <p className="truncate font-mono text-[10px] text-faint">{d.sub}</p>
       </div>
-      <p className="mt-1 text-xs leading-tight font-medium">{d.label}</p>
-      <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-        {d.sub}
-      </p>
-      <Handle type="source" position={Position.Right} className="!bg-border" />
+      <Handle type="source" position={Position.Right} className="!bg-ink-600" />
     </div>
   );
 }
@@ -77,16 +104,22 @@ const nodeTypes = { chain: ChainNode };
 
 export function DependencyMap() {
   const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
 
   const downstream = useMemo(
     () => (selected ? downstreamOf(selected) : new Set<string>()),
     [selected],
   );
 
+  const toggle = useCallback(
+    (id: string) => setSelected((prev) => (prev === id ? null : id)),
+    [],
+  );
+
   const nodes: Node[] = useMemo(
     () =>
       graphNodes.map((n) => {
-        let state: ChainNodeData["state"] = "idle";
+        let state: NodeState = "idle";
         if (selected) {
           if (n.id === selected) state = "selected";
           else if (downstream.has(n.id)) state = "downstream";
@@ -102,10 +135,11 @@ export function DependencyMap() {
             kind: n.kind,
             health: n.health,
             state,
+            onSelect: () => toggle(n.id),
           } satisfies ChainNodeData,
         };
       }),
-    [selected, downstream],
+    [selected, downstream, toggle],
   );
 
   const edges: Edge[] = useMemo(
@@ -115,35 +149,44 @@ export function DependencyMap() {
           selected !== null &&
           (e.source === selected || downstream.has(e.source)) &&
           downstream.has(e.target);
+        // Derivation is reachable without a mouse: it shows on selection as
+        // well as hover.
+        const touched = hovered === e.source || hovered === e.target;
         return {
           id: e.id,
           source: e.source,
           target: e.target,
           animated: inChain,
-          label: inChain ? e.derivedFrom : undefined,
-          labelStyle: { fill: "#8398a4", fontSize: 9, fontFamily: "monospace" },
-          labelBgStyle: { fill: "#111a20" },
+          label: inChain || touched ? e.derivedFrom : undefined,
+          labelStyle: {
+            fill: "#A4A9B2",
+            fontSize: 9,
+            fontFamily: "monospace",
+          },
+          labelBgStyle: { fill: "#171C24" },
+          labelBgPadding: [4, 2] as [number, number],
+          labelBgBorderRadius: 4,
           style: {
-            stroke: inChain ? "#f5a524" : "#1e2b34",
+            stroke: inChain ? "#FF6F5E" : touched ? "#A4A9B2" : "#364050",
             strokeWidth: inChain ? 1.8 : 1.2,
             opacity: selected && !inChain ? 0.25 : 1,
           },
         };
       }),
-    [selected, downstream],
+    [selected, downstream, hovered],
   );
 
   const selectedNode = graphNodes.find((n) => n.id === selected);
 
   return (
-    <div className="relative h-[460px] overflow-hidden rounded-lg border border-border bg-card/30">
+    <div className="relative h-[460px] overflow-hidden rounded-xl border border-ink-800 bg-ink-950">
       <ReactFlow
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
-        onNodeClick={(_, node) =>
-          setSelected((prev) => (prev === node.id ? null : node.id))
-        }
+        onNodeClick={(_, node) => toggle(node.id)}
+        onNodeMouseEnter={(_, node) => setHovered(node.id)}
+        onNodeMouseLeave={() => setHovered(null)}
         onPaneClick={() => setSelected(null)}
         fitView
         fitViewOptions={{ padding: 0.15 }}
@@ -153,28 +196,28 @@ export function DependencyMap() {
       >
         <Background
           variant={BackgroundVariant.Dots}
-          gap={22}
+          gap={24}
           size={1}
-          color="#1e2b34"
+          color="#171C24"
         />
       </ReactFlow>
 
-      <div className="pointer-events-none absolute top-3 left-3 max-w-xs rounded-md border border-border bg-background/90 px-3 py-2 backdrop-blur">
+      <div className="pointer-events-none absolute top-3 left-3 max-w-xs rounded-lg border border-ink-800 bg-ink-900/90 px-3 py-2 backdrop-blur">
         {selectedNode ? (
           <>
-            <p className="font-mono text-[10px] tracking-wider text-warn uppercase">
-              Impact chain
+            <p className="font-mono text-[10px] tracking-wider text-fault uppercase">
+              ✕ Impact chain
             </p>
-            <p className="mt-1 text-xs">
-              If <span className="font-medium">{selectedNode.label}</span> fails,{" "}
-              <span className="font-mono text-warn">{downstream.size}</span>{" "}
-              downstream{" "}
-              {downstream.size === 1 ? "system" : "systems"} are affected.
+            <p className="mt-1 text-xs text-subtle">
+              If <span className="font-medium text-fg">{selectedNode.label}</span>{" "}
+              fails, <span className="font-mono text-fault">{downstream.size}</span>{" "}
+              downstream {downstream.size === 1 ? "system" : "systems"}{" "}
+              {downstream.size === 1 ? "is" : "are"} affected.
             </p>
           </>
         ) : (
-          <p className="font-mono text-[10px] leading-relaxed tracking-wider text-muted-foreground uppercase">
-            Click a node to trace what breaks with it
+          <p className="font-mono text-[10px] leading-relaxed tracking-wider text-faint uppercase">
+            Select a node to trace what breaks with it
           </p>
         )}
       </div>

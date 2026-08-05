@@ -255,13 +255,13 @@ export function HeroPortrait() {
           />
           <div
             ref={titlebarRef}
-            className="absolute inset-x-[13px] top-0 flex items-center justify-between border-b border-ink-700 bg-ink-900/80 px-4 py-2 font-mono text-[10px] tracking-[0.2em] text-muted uppercase"
+            className="absolute inset-x-[13px] top-0 flex items-center justify-between border-b border-ink-700 bg-ink-900/80 px-4 py-2 font-mono text-[10px] tracking-[0.2em] text-subtle uppercase"
           >
             <span className="flex items-center gap-2">
-              <span aria-hidden className="size-1.5 bg-accent" />
+              <span aria-hidden className="size-1.5 bg-brand" />
               eitan.png
             </span>
-            <span aria-hidden className="text-accent motion-safe:animate-pulse-dot">
+            <span aria-hidden className="text-brand motion-safe:animate-pulse-dot">
               ▮
             </span>
           </div>
@@ -315,7 +315,7 @@ export function HeroPortrait() {
       </div>
       <span
         ref={plateRef}
-        className="absolute -bottom-3 left-1/2 -translate-x-1/2 border border-accent/50 bg-ink-950 px-4 py-1 font-mono text-[10px] tracking-[0.25em] whitespace-nowrap text-accent uppercase"
+        className="absolute -bottom-3 left-1/2 -translate-x-1/2 border border-brand/50 bg-ink-950 px-4 py-1 font-mono text-[10px] tracking-[0.25em] whitespace-nowrap text-brand uppercase"
       >
         Class · Automation Engineer
       </span>

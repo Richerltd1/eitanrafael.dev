@@ -2,8 +2,9 @@ import { Bot } from "lucide-react";
 import { agents } from "./_data/fixtures";
 
 /**
- * מסגרת עצמאית לדמו. הראוט הזה מוצג בתוך iframe באתר, ולכן הוא נושא
- * את הכרום שלו ולא מסתמך על הכותרת של האתר.
+ * מסגרת עצמאית לדמו. הראוט מוצג בתוך iframe באתר, ולכן הוא נושא את הכרום
+ * שלו ולא מסתמך על הכותרת של האתר. תג "נתונים סינתטיים" יושב בסרגל העליון
+ * שבתוך העמוד — אילוץ קשיח.
  */
 export default function AgentsHubLayout({
   children,
@@ -16,39 +17,42 @@ export default function AgentsHubLayout({
   return (
     <div
       dir="rtl"
-      className="flex min-h-screen bg-background font-hebrew text-foreground"
+      lang="he"
+      className="flex min-h-screen bg-ink-950 font-hebrew text-fg"
     >
-      <aside className="hidden w-56 shrink-0 flex-col border-l border-border bg-card/40 lg:flex">
-        <div className="flex items-center gap-2.5 border-b border-border px-5 py-4">
-          <Bot className="size-4 text-healthy" />
-          <span className="text-sm font-medium">מרכז סוכני AI</span>
+      <aside className="hidden w-[260px] shrink-0 flex-col border-l border-ink-800 bg-ink-900 lg:flex">
+        <div className="flex h-14 items-center gap-2.5 border-b border-ink-800 px-5">
+          <Bot className="size-4 text-brand" />
+          <span className="text-sm font-semibold">מרכז סוכני AI</span>
         </div>
-        <div className="space-y-6 px-5 py-6">
+        <div className="space-y-7 px-5 py-6">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+            <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
               סוכנים פעילים
             </p>
-            <p className="mt-2 font-mono text-3xl">
+            <p className="mt-2 font-mono text-3xl text-fg" dir="ltr">
               {active}
-              <span className="text-base text-muted-foreground">
-                /{agents.length}
-              </span>
+              <span className="text-base text-faint">/{agents.length}</span>
             </p>
           </div>
           <div>
-            <p className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+            <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
               הודעות היום
             </p>
-            <p className="mt-2 font-mono text-3xl">{todayTotal}</p>
+            <p className="mt-2 font-mono text-3xl text-fg" dir="ltr">
+              {todayTotal}
+            </p>
           </div>
-          <div className="space-y-2 border-t border-border pt-5">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+          <div className="space-y-2 border-t border-ink-800 pt-5">
+            <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
               תשתית
             </p>
             {["WhatsApp Business API", "Supabase", "Langfuse"].map((s) => (
               <div key={s} className="flex items-center gap-2">
-                <span className="size-1.5 rounded-full bg-healthy" />
-                <span className="font-mono text-[11px] text-muted-foreground">
+                <span aria-hidden className="font-mono text-[10px] text-healthy">
+                  ●
+                </span>
+                <span className="font-mono text-[11px] text-subtle" dir="ltr">
                   {s}
                 </span>
               </div>
@@ -58,10 +62,6 @@ export default function AgentsHubLayout({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
-
-      <p className="fixed bottom-3 left-3 z-50 rounded-full border border-warn/30 bg-warn/10 px-3 py-1 font-mono text-[10px] text-warn">
-        דמו — נתונים סינתטיים
-      </p>
     </div>
   );
 }

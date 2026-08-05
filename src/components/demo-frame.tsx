@@ -45,7 +45,7 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
             href={src}
             target="_blank"
             rel="noreferrer"
-            className="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs text-faint transition-colors hover:text-accent"
+            className="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs text-faint transition-colors hover:text-brand"
           >
             open
             <ArrowUpRight className="size-3" />
@@ -69,10 +69,10 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
               className="group size-full cursor-pointer bg-[radial-gradient(circle_at_50%_40%,rgba(201,241,88,0.10),transparent_60%)]"
             >
               <span className="flex flex-col items-center gap-4">
-                <span className="flex size-14 items-center justify-center rounded-full border border-accent/40 bg-accent/10 transition-transform duration-300 group-hover:scale-110">
-                  <Play className="size-5 fill-accent text-accent" />
+                <span className="flex size-14 items-center justify-center rounded-full border border-brand/40 bg-brand/10 transition-transform duration-300 group-hover:scale-110">
+                  <Play className="size-5 fill-brand text-brand" />
                 </span>
-                <span className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+                <span className="font-mono text-xs tracking-[0.2em] text-subtle uppercase">
                   Start the demo
                 </span>
               </span>
@@ -87,10 +87,10 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
           rel="noreferrer"
           className="flex flex-col items-center gap-3 px-6 py-14 text-center lg:hidden"
         >
-          <span className="flex size-12 items-center justify-center rounded-full border border-accent/40 bg-accent/10">
-            <ArrowUpRight className="size-5 text-accent" />
+          <span className="flex size-12 items-center justify-center rounded-full border border-brand/40 bg-brand/10">
+            <ArrowUpRight className="size-5 text-brand" />
           </span>
-          <span className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
+          <span className="font-mono text-xs tracking-[0.2em] text-subtle uppercase">
             Open the demo in a new tab
           </span>
           <span className="max-w-xs text-sm text-faint">

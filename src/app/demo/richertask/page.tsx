@@ -337,9 +337,9 @@ export default function RicherTaskDemo() {
 
   return (
     <>
-      <header className="border-b border-border px-5 py-3.5">
+      <header className="border-b border-ink-800 bg-ink-900 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <CalendarDays className="size-5 text-violet-300" />
+          <CalendarDays className="size-5 text-brand" />
           <div>
             <h1 className="text-base leading-tight font-semibold">
               תכנון שבועי
@@ -350,14 +350,17 @@ export default function RicherTaskDemo() {
           </div>
           <Badge
             variant="outline"
-            className="h-5 border-violet-400/25 bg-violet-400/10 px-2 text-[10.5px] text-violet-200"
+            className="h-5 border-ink-700 bg-ink-800 px-2 text-[10.5px] text-subtle"
           >
             {selectedWorkspace
               ? selectedWorkspace.departmentLabel
               : "כל המחלקות"}
           </Badge>
-          <span className="mr-auto font-mono text-[10.5px] text-muted-foreground">
+          <span className="ms-auto font-mono text-[10.5px] text-faint" dir="ltr">
             {TODAY_LABEL}
+          </span>
+          <span className="rounded-full border border-ink-700 px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
+            נתונים סינתטיים
           </span>
         </div>
       </header>
@@ -397,7 +400,7 @@ export default function RicherTaskDemo() {
             className={cn(
               "h-5 px-2 text-[10.5px]",
               week?.offset === 0
-                ? "border-violet-400/30 bg-violet-400/10 text-violet-200"
+                ? "border-brand/30 bg-brand/10 text-subtle"
                 : "border-border text-muted-foreground",
             )}
           >
@@ -415,7 +418,7 @@ export default function RicherTaskDemo() {
                 className={cn(
                   "rounded-full border px-2 py-0.5 text-[10.5px] transition-colors",
                   w.start === weekStart
-                    ? "border-violet-400/40 bg-violet-500/15 text-violet-100"
+                    ? "border-brand/40 bg-brand/15 text-fg"
                     : "border-border text-muted-foreground hover:bg-muted/50",
                 )}
               >
@@ -506,7 +509,7 @@ export default function RicherTaskDemo() {
                     className={cn(
                       "rounded-md border px-2 py-0.5 text-[11px] transition-colors",
                       dayFilter === "all"
-                        ? "border-violet-400/40 bg-violet-500/15 text-violet-100"
+                        ? "border-brand/40 bg-brand/15 text-fg"
                         : "border-border text-muted-foreground hover:bg-muted/50",
                     )}
                   >
@@ -523,7 +526,7 @@ export default function RicherTaskDemo() {
                         className={cn(
                           "flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] transition-colors",
                           on
-                            ? "border-violet-400/40 bg-violet-500/15 text-violet-100"
+                            ? "border-brand/40 bg-brand/15 text-fg"
                             : "border-border text-muted-foreground hover:bg-muted/50",
                         )}
                       >
@@ -655,7 +658,7 @@ export default function RicherTaskDemo() {
                   className={cn(
                     "rounded-full border px-2 py-0.5 text-[11px] transition-colors",
                     statusFilter === "all"
-                      ? "border-violet-400/40 bg-violet-500/15 text-violet-100"
+                      ? "border-brand/40 bg-brand/15 text-fg"
                       : "border-border text-muted-foreground hover:bg-muted/50",
                   )}
                 >
@@ -744,7 +747,7 @@ export default function RicherTaskDemo() {
 
                 <div className="rounded-lg border border-border bg-card px-3 py-2.5">
                   <p className="flex items-center gap-1.5 text-[11.5px] font-medium">
-                    <ArrowLeft className="size-3.5 text-violet-300" />
+                    <ArrowLeft className="size-3.5 text-brand" />
                     הועברו לשבוע הבא
                     <span className="mr-auto font-mono text-[10px] text-muted-foreground">
                       {movedOut.length}
@@ -760,7 +763,7 @@ export default function RicherTaskDemo() {
                       >
                         <span className="line-clamp-1">{e.title}</span>
                         {e.carriedTo && (
-                          <span className="font-mono text-[9.5px] text-violet-300/80">
+                          <span className="font-mono text-[9.5px] text-brand/80">
                             {weekRange(e.carriedTo)}
                           </span>
                         )}

@@ -101,7 +101,7 @@ export function WeeklyBoard({
             key={section.key}
             className={cn(
               "overflow-hidden rounded-lg border bg-card/40",
-              section.today ? "border-violet-400/30" : "border-border",
+              section.today ? "border-brand/30" : "border-border",
             )}
           >
             <header className="flex items-center gap-2 border-b border-border bg-card/60 px-3 py-2">
@@ -110,7 +110,7 @@ export function WeeklyBoard({
                   className={cn(
                     "grid size-5 shrink-0 place-items-center rounded-md text-[10.5px] font-semibold",
                     section.today
-                      ? "bg-violet-500/20 text-violet-200"
+                      ? "bg-brand/20 text-subtle"
                       : "bg-muted text-muted-foreground",
                   )}
                 >
@@ -131,7 +131,7 @@ export function WeeklyBoard({
                 </span>
               )}
               {section.today && (
-                <span className="rounded-full bg-violet-500/15 px-1.5 py-px text-[10px] text-violet-200">
+                <span className="rounded-full bg-brand/15 px-1.5 py-px text-[10px] text-subtle">
                   היום
                 </span>
               )}

@@ -48,7 +48,7 @@ export default function Home() {
 
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-accent focus:px-4 focus:py-2 focus:font-mono focus:text-sm focus:text-ink-950"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-brand focus:px-4 focus:py-2 focus:font-mono focus:text-sm focus:text-ink-950"
       >
         Skip to content
       </a>
@@ -95,7 +95,7 @@ export default function Home() {
           </span>
           <a
             href="#contact"
-            className="font-mono text-xs text-muted no-underline transition-colors hover:text-accent"
+            className="font-mono text-xs text-subtle no-underline transition-colors hover:text-brand"
           >
             Get in touch ↓
           </a>
@@ -121,13 +121,13 @@ export default function Home() {
                     Rafael
                   </span>
                 </h1>
-                <p className="mt-6 font-mono text-sm tracking-[0.35em] text-muted motion-safe:animate-rise motion-safe:[animation-delay:180ms]">
+                <p className="mt-6 font-mono text-sm tracking-[0.35em] text-subtle motion-safe:animate-rise motion-safe:[animation-delay:180ms]">
                   ( ETHED )
                 </p>
-                <ul className="mt-10 grid gap-3 text-lg text-muted motion-safe:animate-rise motion-safe:[animation-delay:260ms]">
+                <ul className="mt-10 grid gap-3 text-lg text-subtle motion-safe:animate-rise motion-safe:[animation-delay:260ms]">
                   {DISCIPLINES.map((item) => (
                     <li key={item.label} className="flex items-baseline gap-4">
-                      <span aria-hidden className="font-mono text-sm text-accent">
+                      <span aria-hidden className="font-mono text-sm text-brand">
                         {item.mark}
                       </span>
                       {item.label}
@@ -137,13 +137,13 @@ export default function Home() {
                 <div className="mt-10 flex flex-wrap items-center gap-4 motion-safe:animate-rise motion-safe:[animation-delay:340ms]">
                   <a
                     href="#work"
-                    className="rounded-full bg-accent px-6 py-3 font-mono text-sm font-medium text-ink-950 transition-colors hover:bg-fg"
+                    className="rounded-full bg-brand px-6 py-3 font-mono text-sm font-medium text-ink-950 transition-colors hover:bg-fg"
                   >
                     See the systems
                   </a>
                   <a
                     href="#contact"
-                    className="rounded-full border border-ink-700 px-6 py-3 font-mono text-sm text-muted transition-colors hover:border-ink-600 hover:text-fg"
+                    className="rounded-full border border-ink-700 px-6 py-3 font-mono text-sm text-subtle transition-colors hover:border-ink-600 hover:text-fg"
                   >
                     Get in touch
                   </a>
@@ -168,7 +168,7 @@ export default function Home() {
             </p>
             <p
               data-reveal
-              className={`mt-6 max-w-2xl text-lg leading-relaxed text-muted ${REVEAL}`}
+              className={`mt-6 max-w-2xl text-lg leading-relaxed text-subtle ${REVEAL}`}
             >
               I run <span className="text-fg">Ethed</span>, an independent
               practice serving 25+ businesses in Israel and the US. My largest
@@ -317,10 +317,10 @@ export default function Home() {
                     <p className="font-mono text-xs text-faint">
                       {String(i + 1).padStart(2, "0")} / {project.handle}
                     </p>
-                    <h3 className="mt-3 text-xl font-semibold tracking-tight transition-colors group-hover:text-accent md:text-2xl">
+                    <h3 className="mt-3 text-xl font-semibold tracking-tight transition-colors group-hover:text-brand md:text-2xl">
                       {project.name}
                     </h3>
-                    <p className="mt-3 max-w-xl leading-relaxed text-muted">
+                    <p className="mt-3 max-w-xl leading-relaxed text-subtle">
                       {project.summary}
                     </p>
                     <p className="mt-5 font-mono text-xs text-faint">
@@ -364,7 +364,7 @@ export default function Home() {
                   02
                 </span>
               </div>
-              <div className="max-w-2xl space-y-6 text-lg leading-relaxed text-muted">
+              <div className="max-w-2xl space-y-6 text-lg leading-relaxed text-subtle">
                 <p>
                   Exclusive engineering contract with{" "}
                   <span className="text-fg">Richer LTD</span>, owning their
@@ -409,10 +409,10 @@ export default function Home() {
                   key={group.label}
                   className="rounded-xl border border-ink-800 p-7"
                 >
-                  <h3 className="font-mono text-xs tracking-[0.15em] text-accent uppercase">
+                  <h3 className="font-mono text-xs tracking-[0.15em] text-brand uppercase">
                     {group.label}
                   </h3>
-                  <p className="mt-4 leading-relaxed text-muted">
+                  <p className="mt-4 leading-relaxed text-subtle">
                     {group.body}
                   </p>
                 </div>
@@ -435,7 +435,7 @@ export default function Home() {
               </h2>
               <a
                 href={`mailto:${EMAIL}`}
-                className="mt-8 inline-block font-mono text-xl break-all text-fg underline decoration-ink-600 underline-offset-8 transition-colors hover:text-accent hover:decoration-accent md:text-3xl"
+                className="mt-8 inline-block font-mono text-xl break-all text-fg underline decoration-ink-600 underline-offset-8 transition-colors hover:text-brand hover:decoration-brand md:text-3xl"
               >
                 {EMAIL}
               </a>
@@ -444,7 +444,7 @@ export default function Home() {
                   href={LINKEDIN}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-mono text-sm text-muted underline decoration-ink-600 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+                  className="font-mono text-sm text-subtle underline decoration-ink-600 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
                 >
                   LinkedIn ↗
                 </a>

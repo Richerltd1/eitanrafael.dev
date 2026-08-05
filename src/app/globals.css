@@ -30,14 +30,21 @@
   --color-ink-700: #232a34; /* stronger borders, chips */
   --color-ink-600: #364050; /* hover borders, disabled fg */
 
-  /* Text */
+  /* Text.
+     The handoff names the secondary text colour `muted`, but shadcn/Base UI
+     already own `muted` as a *surface* (bg-muted, used in 30+ vendored call
+     sites). Defining it here as a text colour silently turned those surfaces
+     light grey. Ours is `subtle` instead; the value is the handoff's. */
   --color-fg: #e8eaee; /* primary — 16.6:1 */
-  --color-muted: #a4a9b2; /* secondary — 7.4:1 */
+  --color-subtle: #a4a9b2; /* secondary — 7.4:1 */
   --color-faint: #737a86; /* tertiary/mono labels — 4.6:1, ≥12px only */
 
   /* Decorative accent — lime-chartreuse. Interactive emphasis, links,
-     kickers, primary CTA. NEVER used for status. */
-  --color-accent: #c9f158; /* 13.8:1 */
+     kickers, primary CTA. NEVER used for status.
+     The handoff calls this `accent`, but shadcn/Base UI already own `accent`
+     as a hover *surface*; claiming the name turned every vendored dropdown
+     hover lime. Ours is `brand`; the value is the handoff's. */
+  --color-brand: #c9f158; /* 13.8:1 */
 
   /* Semantic status — meaning-bearing inside the dashboards. Never
      decorative. Always paired with an icon or label, never colour alone. */
@@ -136,6 +143,10 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  /* Restored so the vendored components keep their own semantics: `muted` and
+     `accent` are surfaces here, not the design's text/brand colours. */
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -206,11 +217,11 @@
     color: inherit;
   }
   ::selection {
-    background: var(--color-accent);
+    background: var(--color-brand);
     color: var(--color-ink-950);
   }
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
     border-radius: var(--radius-sm);
   }

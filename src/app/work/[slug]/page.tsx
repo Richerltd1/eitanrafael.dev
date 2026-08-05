@@ -30,7 +30,7 @@ export async function generateMetadata({
 /** Section kicker. Accent + mono, matching the home page's rhythm. */
 function Kicker({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-mono text-xs tracking-[0.15em] text-accent uppercase">
+    <p className="font-mono text-xs tracking-[0.15em] text-brand uppercase">
       {children}
     </p>
   );
@@ -55,7 +55,7 @@ export default async function WorkPage({
         <div className="mx-auto flex max-w-3xl items-center gap-4 px-6 py-6">
           <Link
             href="/"
-            className="group flex items-center gap-2 font-mono text-xs tracking-[0.15em] uppercase transition-colors hover:text-accent"
+            className="group flex items-center gap-2 font-mono text-xs tracking-[0.15em] uppercase transition-colors hover:text-brand"
           >
             <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5" />
             Eitan Rafael
@@ -71,7 +71,7 @@ export default async function WorkPage({
           <h1 className="text-3xl leading-[1.05] font-extrabold tracking-[-0.02em] text-balance md:text-5xl">
             {project.name}
           </h1>
-          <p className="mt-6 text-lg leading-relaxed text-muted">
+          <p className="mt-6 text-lg leading-relaxed text-subtle">
             {project.summary}
           </p>
 
@@ -110,7 +110,7 @@ export default async function WorkPage({
           className={`border-t border-ink-800 py-14 ${REVEAL}`}
         >
           <Kicker>The problem</Kicker>
-          <p className="mt-6 text-lg leading-relaxed text-muted">
+          <p className="mt-6 text-lg leading-relaxed text-subtle">
             {project.problem}
           </p>
         </section>
@@ -130,11 +130,11 @@ export default async function WorkPage({
             {project.build.map((item) => (
               <li
                 key={item}
-                className="flex gap-4 leading-relaxed text-muted"
+                className="flex gap-4 leading-relaxed text-subtle"
               >
                 <span
                   aria-hidden
-                  className="mt-2.5 size-1.5 shrink-0 rounded-full bg-accent"
+                  className="mt-2.5 size-1.5 shrink-0 rounded-full bg-brand"
                 />
                 {item}
               </li>
@@ -150,7 +150,7 @@ export default async function WorkPage({
             <h2 className="mt-5 text-xl font-semibold tracking-tight text-fg md:text-2xl">
               {project.hardPart.title}
             </h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted">
+            <p className="mt-4 text-lg leading-relaxed text-subtle">
               {project.hardPart.body}
             </p>
           </div>
@@ -161,7 +161,7 @@ export default async function WorkPage({
           className={`border-t border-ink-800 py-14 ${REVEAL}`}
         >
           <Kicker>Outcome</Kicker>
-          <p className="mt-6 text-lg leading-relaxed text-muted">
+          <p className="mt-6 text-lg leading-relaxed text-subtle">
             {project.outcome}
           </p>
         </section>
@@ -171,9 +171,9 @@ export default async function WorkPage({
             <Link
               key={p.slug}
               href={`/work/${p.slug}`}
-              className="group flex items-center gap-2 text-muted transition-colors hover:text-accent"
+              className="group flex items-center gap-2 text-subtle transition-colors hover:text-brand"
             >
-              <span aria-hidden className="size-1.5 rounded-full bg-accent" />
+              <span aria-hidden className="size-1.5 rounded-full bg-brand" />
               {p.name}
             </Link>
           ))}

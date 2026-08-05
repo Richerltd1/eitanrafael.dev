@@ -49,7 +49,7 @@ export default function RicherTaskLayout({
     >
       <aside className="hidden w-56 shrink-0 flex-col border-l border-border bg-card/40 lg:flex">
         <div className="flex items-center gap-2.5 border-b border-border px-4 py-4">
-          <span className="grid size-7 place-items-center rounded-md bg-violet-500/15 text-sm font-bold text-violet-300">
+          <span className="grid size-7 place-items-center rounded-md bg-brand/15 text-sm font-bold text-brand">
             ר
           </span>
           <div className="min-w-0">
@@ -76,12 +76,12 @@ export default function RicherTaskLayout({
                 key={label}
                 className={`mb-0.5 flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] ${
                   active
-                    ? "bg-violet-500/12 font-medium text-violet-200"
+                    ? "bg-brand/12 font-medium text-subtle"
                     : "text-muted-foreground"
                 }`}
               >
                 <Icon
-                  className={`size-3.5 ${active ? "text-violet-300" : ""}`}
+                  className={`size-3.5 ${active ? "text-brand" : ""}`}
                 />
                 {label}
               </span>
@@ -158,9 +158,6 @@ export default function RicherTaskLayout({
 
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
 
-      <p className="font-hebrew fixed bottom-3 left-3 z-50 rounded-full border border-warn/30 bg-warn/10 px-3 py-1 text-[10px] tracking-wide text-warn">
-        דמו — נתונים סינתטיים
-      </p>
     </div>
   );
 }

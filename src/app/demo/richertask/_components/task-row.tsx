@@ -118,7 +118,7 @@ export function TaskRow({
           {entry.carriedFrom && (
             <Badge
               variant="outline"
-              className="h-4 gap-0.5 border-violet-400/30 bg-violet-400/10 px-1 text-[10px] text-violet-300"
+              className="h-4 gap-0.5 border-brand/30 bg-brand/10 px-1 text-[10px] text-brand"
             >
               <ArrowLeft className="size-2.5" />
               הועבר לכאן
@@ -127,7 +127,7 @@ export function TaskRow({
           {moved && entry.carriedTo && (
             <Badge
               variant="outline"
-              className="h-4 gap-0.5 border-violet-400/30 bg-violet-400/10 px-1 font-mono text-[10px] text-violet-300"
+              className="h-4 gap-0.5 border-brand/30 bg-brand/10 px-1 font-mono text-[10px] text-brand"
             >
               <ArrowLeft className="size-2.5" />
               {dayDate(entry.carriedTo, 0)}
@@ -170,7 +170,7 @@ export function TaskRow({
             </span>
           )}
           {entry.krs && entry.krs.length > 0 && (
-            <span className="flex items-center gap-0.5 text-violet-300/80">
+            <span className="flex items-center gap-0.5 text-brand/80">
               <Target className="size-3" />
               <span className="font-mono">{entry.krs.length} KR</span>
             </span>
@@ -235,7 +235,7 @@ export function TaskRow({
                     onClick={() => onMove(entry.id, day)}
                     className="text-[13px]"
                   >
-                    <ArrowLeft className="size-3.5 text-violet-400" />
+                    <ArrowLeft className="size-3.5 text-brand" />
                     {name}
                     {nextWeekStart && (
                       <span

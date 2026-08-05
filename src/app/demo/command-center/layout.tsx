@@ -1,11 +1,18 @@
 import { Activity } from "lucide-react";
 import { estate, platformBreakdown } from "./_data/fixtures";
 
+/** Status is never colour alone — each state carries its own glyph. */
+const HEALTH_ROWS = [
+  { label: "healthy", glyph: "●", count: estate.healthy, tone: "text-healthy" },
+  { label: "degraded", glyph: "▲", count: estate.warning, tone: "text-warn" },
+  { label: "failing", glyph: "✕", count: estate.failing, tone: "text-fault" },
+] as const;
+
 /**
  * Self-contained shell for the Command Center demo.
  *
- * This route is rendered inside a same-origin iframe on the case study page, so
- * it carries its own chrome and assumes none of the site's own header or footer.
+ * Rendered inside a same-origin iframe on the case study, so it carries its
+ * own chrome and assumes none of the site's header or footer.
  */
 export default function CommandCenterLayout({
   children,
@@ -13,78 +20,74 @@ export default function CommandCenterLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card/40 lg:flex">
-        <div className="flex items-center gap-2.5 border-b border-border px-5 py-4">
-          <Activity className="size-4 text-healthy" />
-          <span className="text-sm font-medium tracking-tight">
+    <div className="flex min-h-screen bg-ink-950 font-display text-fg">
+      <aside className="hidden w-[280px] shrink-0 flex-col border-r border-ink-800 bg-ink-900 lg:flex">
+        <div className="flex h-14 items-center gap-2.5 border-b border-ink-800 px-5">
+          <Activity className="size-4 text-brand" />
+          <span className="text-sm font-semibold tracking-tight">
             Command Center
           </span>
         </div>
 
-        <div className="space-y-6 px-5 py-6">
+        <div className="space-y-7 px-5 py-6">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+            <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
               Estate
             </p>
-            <p className="mt-2 font-mono text-3xl">{estate.total}</p>
-            <p className="font-mono text-xs text-muted-foreground">
+            <p className="mt-2 font-mono text-3xl text-fg">{estate.total}</p>
+            <p className="font-mono text-xs text-faint">
               automations monitored
             </p>
           </div>
 
           <div className="space-y-2">
-            <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+            <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
               Health
             </p>
-            {(
-              [
-                ["healthy", estate.healthy, "bg-healthy"],
-                ["warning", estate.warning, "bg-warn"],
-                ["failing", estate.failing, "bg-fault"],
-              ] as const
-            ).map(([label, count, dot]) => (
-              <div key={label} className="flex items-center gap-2.5">
-                <span className={`size-2 rounded-full ${dot}`} />
-                <span className="font-mono text-xs text-muted-foreground capitalize">
-                  {label}
+            {HEALTH_ROWS.map((row) => (
+              <div key={row.label} className="flex items-center gap-2.5">
+                <span aria-hidden className={`font-mono text-xs ${row.tone}`}>
+                  {row.glyph}
                 </span>
-                <span className="ml-auto font-mono text-xs">{count}</span>
+                <span className="font-mono text-xs text-subtle capitalize">
+                  {row.label}
+                </span>
+                <span className="ml-auto font-mono text-xs text-fg">
+                  {row.count}
+                </span>
               </div>
             ))}
           </div>
 
           <div className="space-y-2">
-            <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+            <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
               Platforms
             </p>
             {platformBreakdown.map((p) => (
               <div key={p.platform} className="flex items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="font-mono text-xs text-subtle">
                   {p.platform}
                 </span>
-                <span className="ml-auto font-mono text-xs">{p.count}</span>
+                <span className="ml-auto font-mono text-xs text-fg">
+                  {p.count}
+                </span>
               </div>
             ))}
           </div>
 
           <div>
-            <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+            <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
               Dependencies
             </p>
-            <p className="mt-2 font-mono text-3xl">{estate.dependencies}</p>
-            <p className="font-mono text-xs text-muted-foreground">
-              inferred edges
+            <p className="mt-2 font-mono text-3xl text-fg">
+              {estate.dependencies}
             </p>
+            <p className="font-mono text-xs text-faint">inferred edges</p>
           </div>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
-
-      <p className="fixed bottom-3 right-3 z-50 rounded-full border border-warn/30 bg-warn/10 px-3 py-1 font-mono text-[10px] tracking-wide text-warn">
-        Demo — synthetic data
-      </p>
     </div>
   );
 }

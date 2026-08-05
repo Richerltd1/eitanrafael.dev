@@ -101,7 +101,7 @@ export function TaskDetail({
             {entry.carriedFrom && (
               <Badge
                 variant="outline"
-                className="h-5 border-violet-400/30 bg-violet-400/10 px-1.5 text-[10.5px] text-violet-300"
+                className="h-5 border-brand/30 bg-brand/10 px-1.5 text-[10.5px] text-brand"
               >
                 הועבר משבוע {dayDate(entry.carriedFrom, 0)}
               </Badge>
@@ -159,7 +159,7 @@ export function TaskDetail({
                 <Badge
                   key={kr}
                   variant="outline"
-                  className="h-5 gap-1 border-violet-400/25 bg-violet-400/10 px-1.5 text-[10.5px] text-violet-200"
+                  className="h-5 gap-1 border-brand/25 bg-brand/10 px-1.5 text-[10.5px] text-subtle"
                 >
                   <Target className="size-2.5" />
                   {kr}

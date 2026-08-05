@@ -10,8 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, Search, TrendingUp } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -40,45 +39,47 @@ import {
   automations,
   errorSeries,
   estate,
+  last7,
+  operations,
+  prev7,
+  successRateDeltaPp,
+  worstOffenders,
   type Automation,
   type Health,
 } from "./_data/fixtures";
 
-const HEALTH_STYLE: Record<Health, string> = {
-  healthy: "border-healthy/30 bg-healthy/10 text-healthy",
-  warning: "border-warn/30 bg-warn/10 text-warn",
-  failing: "border-fault/30 bg-fault/10 text-fault",
+/** Every state carries a glyph as well as a colour — never colour alone. */
+const HEALTH: Record<Health, { glyph: string; tone: string; label: string }> = {
+  healthy: { glyph: "●", tone: "text-healthy", label: "healthy" },
+  warning: { glyph: "▲", tone: "text-warn", label: "degraded" },
+  failing: { glyph: "✕", tone: "text-fault", label: "failing" },
 };
+
+const HEALTH_FILTERS: { key: Health; count: number }[] = [
+  { key: "healthy", count: estate.healthy },
+  { key: "warning", count: estate.warning },
+  { key: "failing", count: estate.failing },
+];
 
 function Kpi({
   label,
   value,
   hint,
-  tone,
+  tone = "text-fg",
 }: {
   label: string;
   value: string;
-  hint?: string;
-  tone?: "healthy" | "warn" | "fault";
+  hint?: React.ReactNode;
+  tone?: string;
 }) {
-  const toneClass =
-    tone === "warn"
-      ? "text-warn"
-      : tone === "fault"
-        ? "text-fault"
-        : tone === "healthy"
-          ? "text-healthy"
-          : "text-foreground";
   return (
-    <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-      <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+    <div className="rounded-xl border border-ink-800 bg-ink-900 px-4 py-3.5">
+      <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
         {label}
       </p>
-      <p className={`mt-2 font-mono text-2xl ${toneClass}`}>{value}</p>
+      <p className={`mt-2 font-mono text-2xl ${tone}`}>{value}</p>
       {hint && (
-        <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-          {hint}
-        </p>
+        <p className="mt-1 font-mono text-[11px] text-faint">{hint}</p>
       )}
     </div>
   );
@@ -113,19 +114,44 @@ export default function CommandCenterDemo() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 border-b border-border px-6 py-4">
-        <div>
-          <h1 className="text-base font-medium tracking-tight">
+      {/* Top bar. The synthetic-data badge lives here permanently — hard
+          constraint, never hidden behind a menu. */}
+      <div className="flex h-14 shrink-0 flex-wrap items-center gap-3 border-b border-ink-800 bg-ink-900 px-6">
+        <div className="flex items-baseline gap-3">
+          <h1 className="text-sm font-semibold tracking-tight">
             Automation health
           </h1>
-          <p className="font-mono text-xs text-muted-foreground">
-            Richer LTD · production
-          </p>
+          <p className="font-mono text-xs text-faint">Richer LTD · production</p>
         </div>
-        <span className="ml-auto flex items-center gap-2 rounded-full border border-fault/30 bg-fault/10 px-3 py-1 font-mono text-[11px] text-fault">
-          <AlertTriangle className="size-3" />
-          {estate.failing} failing
-        </span>
+
+        {/* Health counters double as filters. */}
+        <div className="ml-auto flex items-center gap-2">
+          {HEALTH_FILTERS.map(({ key, count }) => {
+            const meta = HEALTH[key];
+            const on = health === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setHealth(on ? "all" : key)}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ${
+                  on
+                    ? "border-brand bg-ink-800 text-fg"
+                    : "border-ink-700 text-subtle hover:border-ink-600 hover:text-fg"
+                }`}
+              >
+                <span aria-hidden className={meta.tone}>
+                  {meta.glyph}
+                </span>
+                {count} {meta.label}
+              </button>
+            );
+          })}
+          <span className="rounded-full border border-ink-700 px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
+            Synthetic data
+          </span>
+        </div>
       </div>
 
       <div className="min-w-0 flex-1 overflow-auto px-6 py-6">
@@ -136,7 +162,7 @@ export default function CommandCenterDemo() {
             <TabsTrigger value="dependencies">Dependencies</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="mt-6 space-y-6">
+          <TabsContent value="overview" className="mt-6 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <Kpi
                 label="Monitored"
@@ -144,31 +170,61 @@ export default function CommandCenterDemo() {
                 hint={`${estate.dependencies} inferred dependencies`}
               />
               <Kpi
-                label="Healthy"
-                value={String(estate.healthy)}
-                tone="healthy"
-                hint={`${Math.round((estate.healthy / estate.total) * 100)}% of estate`}
+                label="Success rate, 7d"
+                value={`${last7.successPct.toFixed(2)}%`}
+                tone="text-fg"
+                hint={
+                  <span className="text-warn">
+                    ▼ {Math.abs(successRateDeltaPp).toFixed(3)}pp vs{" "}
+                    {prev7.successPct.toFixed(2)}%
+                  </span>
+                }
               />
               <Kpi
-                label="Needs attention"
-                value={String(estate.warning + estate.failing)}
-                tone="warn"
-                hint={`${estate.failing} failing, ${estate.warning} warning`}
+                label="Hours reclaimed / wk"
+                value={String(operations.hoursReclaimedPerWeek)}
+                tone="text-healthy"
+                hint={
+                  <span className="text-healthy">
+                    ▲ {operations.hoursReclaimedDeltaPct}%
+                  </span>
+                }
+              />
+              <Kpi
+                label="Mean time to detect"
+                value={`${operations.meanTimeToDetectMinutes}m`}
+                tone="text-healthy"
+                hint={`was ${operations.meanTimeToDetectBeforeMinutes}m before this tool`}
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Kpi
+                label="Mean time to resolve"
+                value={`${operations.meanTimeToResolveMinutes}m`}
+                tone="text-warn"
+                hint={
+                  <span className="text-warn">
+                    ▲ {operations.meanTimeToResolveDeltaPct}% — the failures
+                    left are the hard ones
+                  </span>
+                }
               />
               <Kpi
                 label="Ops consumed"
                 value={`${(estate.opsConsumed / 1000).toFixed(0)}k`}
-                tone="fault"
+                tone="text-fault"
                 hint={`${overspend.toFixed(1)}× the plan allowance`}
               />
             </div>
 
-            <div className="rounded-lg border border-border bg-card p-5">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="size-4 text-muted-foreground" />
-                <h2 className="text-sm font-medium">Error rate, last 14 days</h2>
+            <div className="rounded-xl border border-ink-800 bg-ink-900 p-5">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <h2 className="text-sm font-medium">
+                  Error rate, last 14 days
+                </h2>
                 <span className="ml-auto font-mono text-xs text-fault">
-                  spike from Questionnaire intake, Aug 4
+                  ✕ spike from Questionnaire intake, Aug 4
                 </span>
               </div>
               <div className="mt-5 h-56">
@@ -176,20 +232,24 @@ export default function CommandCenterDemo() {
                   <AreaChart data={chartData}>
                     <defs>
                       <linearGradient id="errFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#ff6b5b" stopOpacity={0.35} />
-                        <stop offset="100%" stopColor="#ff6b5b" stopOpacity={0} />
+                        <stop
+                          offset="0%"
+                          stopColor="#FF6F5E"
+                          stopOpacity={0.35}
+                        />
+                        <stop offset="100%" stopColor="#FF6F5E" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid stroke="#1e2b34" vertical={false} />
+                    <CartesianGrid stroke="#171C24" vertical={false} />
                     <XAxis
                       dataKey="day"
-                      stroke="#8398a4"
+                      stroke="#737A86"
                       tick={{ fontSize: 10, fontFamily: "monospace" }}
                       tickLine={false}
                       axisLine={false}
                     />
                     <YAxis
-                      stroke="#8398a4"
+                      stroke="#737A86"
                       tick={{ fontSize: 10, fontFamily: "monospace" }}
                       tickLine={false}
                       axisLine={false}
@@ -198,19 +258,19 @@ export default function CommandCenterDemo() {
                     />
                     <ChartTooltip
                       contentStyle={{
-                        background: "#111a20",
-                        border: "1px solid #1e2b34",
-                        borderRadius: 6,
+                        background: "#171C24",
+                        border: "1px solid #232A34",
+                        borderRadius: 8,
                         fontFamily: "monospace",
                         fontSize: 11,
                       }}
-                      labelStyle={{ color: "#e6eff4" }}
+                      labelStyle={{ color: "#E8EAEE" }}
                     />
                     <Area
                       type="monotone"
                       dataKey="rate"
                       name="error rate"
-                      stroke="#ff6b5b"
+                      stroke="#FF6F5E"
                       strokeWidth={1.8}
                       fill="url(#errFill)"
                       unit="%"
@@ -219,12 +279,37 @@ export default function CommandCenterDemo() {
                 </ResponsiveContainer>
               </div>
             </div>
+
+            <div className="rounded-xl border border-ink-800 bg-ink-900 p-5">
+              <h2 className="text-sm font-medium">
+                Worst offenders, last 24 hours
+              </h2>
+              <ul className="mt-4 space-y-2.5">
+                {worstOffenders.map((a) => {
+                  const meta = HEALTH[a.health];
+                  return (
+                    <li key={a.id} className="flex items-center gap-3">
+                      <span aria-hidden className={`font-mono text-xs ${meta.tone}`}>
+                        {meta.glyph}
+                      </span>
+                      <span className="truncate text-xs">{a.name}</span>
+                      <span className="font-mono text-[10px] text-faint">
+                        {a.platform}
+                      </span>
+                      <span className="ml-auto font-mono text-xs text-fault">
+                        {a.errors24h}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </TabsContent>
 
           <TabsContent value="automations" className="mt-6 space-y-4">
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative min-w-56 flex-1">
-                <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-faint" />
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -253,88 +338,103 @@ export default function CommandCenterDemo() {
                 onValueChange={(v) => setHealth(v ?? "all")}
               >
                 <SelectTrigger className="w-36 font-mono text-xs">
-                  <span data-slot="select-value" className="flex flex-1 capitalize">
-                    {health === "all" ? "All health" : health}
+                  <span
+                    data-slot="select-value"
+                    className="flex flex-1 capitalize"
+                  >
+                    {health === "all" ? "All health" : HEALTH[health as Health].label}
                   </span>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All health</SelectItem>
                   <SelectItem value="healthy">Healthy</SelectItem>
-                  <SelectItem value="warning">Warning</SelectItem>
+                  <SelectItem value="warning">Degraded</SelectItem>
                   <SelectItem value="failing">Failing</SelectItem>
                 </SelectContent>
               </Select>
-              <span className="font-mono text-xs text-muted-foreground">
+              <span className="font-mono text-xs text-faint">
                 {rows.length} of {automations.length}
               </span>
             </div>
 
-            <div className="overflow-hidden rounded-lg border border-border">
+            <div className="overflow-hidden rounded-xl border border-ink-800">
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="font-mono text-[10px] tracking-wider uppercase">
-                      Automation
-                    </TableHead>
-                    <TableHead className="font-mono text-[10px] tracking-wider uppercase">
-                      Platform
-                    </TableHead>
-                    <TableHead className="font-mono text-[10px] tracking-wider uppercase">
-                      Health
-                    </TableHead>
-                    <TableHead className="text-right font-mono text-[10px] tracking-wider uppercase">
-                      Ops / 30d
-                    </TableHead>
-                    <TableHead className="text-right font-mono text-[10px] tracking-wider uppercase">
-                      Err / 24h
-                    </TableHead>
-                    <TableHead className="text-right font-mono text-[10px] tracking-wider uppercase">
-                      Last run
-                    </TableHead>
+                    {["Automation", "Platform", "Health"].map((h) => (
+                      <TableHead
+                        key={h}
+                        className="font-mono text-[10px] tracking-wider text-faint uppercase"
+                      >
+                        {h}
+                      </TableHead>
+                    ))}
+                    {["Ops / 30d", "Err / 24h", "Last run"].map((h) => (
+                      <TableHead
+                        key={h}
+                        className="text-right font-mono text-[10px] tracking-wider text-faint uppercase"
+                      >
+                        {h}
+                      </TableHead>
+                    ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rows.map((a) => (
-                    <TableRow
-                      key={a.id}
-                      onClick={() => setActive(a)}
-                      className="cursor-pointer"
-                    >
-                      <TableCell>
-                        <span className="text-xs font-medium">{a.name}</span>
-                        <span className="ml-2 font-mono text-[10px] text-muted-foreground">
-                          {a.id}
-                        </span>
-                      </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        {a.platform}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={`font-mono text-[10px] ${HEALTH_STYLE[a.health]}`}
-                        >
-                          {a.health}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
-                        {a.ops.toLocaleString()}
-                      </TableCell>
-                      <TableCell
-                        className={`text-right font-mono text-xs ${a.errors24h > 0 ? "text-fault" : "text-muted-foreground"}`}
+                  {rows.map((a) => {
+                    const meta = HEALTH[a.health];
+                    return (
+                      <TableRow
+                        key={a.id}
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`${a.name}, ${meta.label}`}
+                        onClick={() => setActive(a)}
+                        onKeyDown={(e) => {
+                          // Keyboard parity: Enter opens the same panel a
+                          // click does.
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setActive(a);
+                          }
+                        }}
+                        className="cursor-pointer"
                       >
-                        {a.errors24h}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs text-muted-foreground">
-                        {a.lastRun}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                        <TableCell>
+                          <span className="text-xs font-medium">{a.name}</span>
+                          <span className="ml-2 font-mono text-[10px] text-faint">
+                            {a.id}
+                          </span>
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-subtle">
+                          {a.platform}
+                        </TableCell>
+                        <TableCell>
+                          <span className="flex items-center gap-1.5 font-mono text-[11px]">
+                            <span aria-hidden className={meta.tone}>
+                              {meta.glyph}
+                            </span>
+                            <span className="text-subtle">{meta.label}</span>
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs text-fg">
+                          {a.ops.toLocaleString()}
+                        </TableCell>
+                        <TableCell
+                          className={`text-right font-mono text-xs ${a.errors24h > 0 ? "text-fault" : "text-faint"}`}
+                        >
+                          {a.errors24h}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs text-faint">
+                          {a.lastRun}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                   {rows.length === 0 && (
                     <TableRow>
                       <TableCell
                         colSpan={6}
-                        className="py-10 text-center font-mono text-xs text-muted-foreground"
+                        className="py-10 text-center font-mono text-xs text-faint"
                       >
                         No automation matches those filters.
                       </TableCell>
@@ -346,19 +446,22 @@ export default function CommandCenterDemo() {
           </TabsContent>
 
           <TabsContent value="dependencies" className="mt-6 space-y-3">
-            <p className="max-w-2xl font-mono text-xs leading-relaxed text-muted-foreground">
+            <p className="max-w-2xl font-mono text-xs leading-relaxed text-faint">
               No platform declares these relationships. Each edge is inferred
-              from what an automation reads and writes, so selecting a node shows
-              the chain that fails with it — and every edge records how it was
-              derived.
+              from what an automation reads and writes, so selecting a node
+              shows the chain that fails with it — and every edge records how it
+              was derived.
             </p>
             <DependencyMap />
           </TabsContent>
         </Tabs>
       </div>
 
-      <Sheet open={active !== null} onOpenChange={(open) => !open && setActive(null)}>
-        <SheetContent className="w-full sm:max-w-md">
+      <Sheet
+        open={active !== null}
+        onOpenChange={(open) => !open && setActive(null)}
+      >
+        <SheetContent className="w-full sm:max-w-[360px]">
           {active && (
             <>
               <SheetHeader>
@@ -369,7 +472,7 @@ export default function CommandCenterDemo() {
               </SheetHeader>
               <div className="space-y-px px-4">
                 {[
-                  ["Health", active.health],
+                  ["Health", HEALTH[active.health].label],
                   ["Owner", active.owner],
                   ["Ops, last 30 days", active.ops.toLocaleString()],
                   ["Errors, last 24 hours", String(active.errors24h)],
@@ -379,12 +482,12 @@ export default function CommandCenterDemo() {
                 ].map(([k, v]) => (
                   <div
                     key={k}
-                    className="flex items-baseline justify-between gap-4 border-b border-border py-2.5"
+                    className="flex items-baseline justify-between gap-4 border-b border-ink-800 py-2.5"
                   >
-                    <span className="font-mono text-[11px] tracking-wide text-muted-foreground uppercase">
+                    <span className="font-mono text-[11px] tracking-wide text-faint uppercase">
                       {k}
                     </span>
-                    <span className="font-mono text-xs">{v}</span>
+                    <span className="font-mono text-xs text-fg">{v}</span>
                   </div>
                 ))}
               </div>
