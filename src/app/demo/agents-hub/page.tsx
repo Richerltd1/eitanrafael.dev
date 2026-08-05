@@ -1,0 +1,406 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip as ChartTooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Play, UserRound } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  agents as seedAgents,
+  dailyVolume,
+  funnel,
+  threads,
+  THREAD_STATUS_LABEL,
+  type AgentStatus,
+  type ThreadStatus,
+} from "./_data/fixtures";
+
+const STATUS_STYLE: Record<ThreadStatus, string> = {
+  "handed-off": "border-healthy/30 bg-healthy/10 text-healthy",
+  "meeting-booked": "border-healthy/30 bg-healthy/10 text-healthy",
+  qualifying: "border-warn/30 bg-warn/10 text-warn",
+  disqualified: "border-border bg-secondary text-muted-foreground",
+  escalated: "border-healthy/30 bg-healthy/10 text-healthy",
+  awaiting: "border-warn/30 bg-warn/10 text-warn",
+  retained: "border-healthy/30 bg-healthy/10 text-healthy",
+  churned: "border-fault/30 bg-fault/10 text-fault",
+};
+
+const FUNNEL_COLORS = ["#4aa8d8", "#3fd6a8", "#f5a524", "#8b7cf0"];
+
+export default function AgentsHubDemo() {
+  const [statuses, setStatuses] = useState<Record<string, AgentStatus>>(
+    Object.fromEntries(seedAgents.map((a) => [a.id, a.status])),
+  );
+  const [agentId, setAgentId] = useState("setton");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [threadId, setThreadId] = useState("t-1");
+  const [revealed, setRevealed] = useState<number | null>(null);
+
+  const visibleThreads = useMemo(
+    () =>
+      threads.filter(
+        (t) =>
+          t.agentId === agentId &&
+          (statusFilter === "all" || t.status === statusFilter),
+      ),
+    [agentId, statusFilter],
+  );
+
+  // Each agent runs a different process, so only offer the statuses that
+  // actually occur in its own threads rather than the whole vocabulary.
+  const agentStatuses = useMemo(
+    () => [
+      ...new Set(
+        threads.filter((t) => t.agentId === agentId).map((t) => t.status),
+      ),
+    ],
+    [agentId],
+  );
+
+  const thread =
+    threads.find((t) => t.id === threadId) ?? visibleThreads[0] ?? threads[0];
+
+  // Step-through playback: reveals the transcript one message at a time so the
+  // qualification logic can be followed rather than skimmed.
+  useEffect(() => {
+    if (revealed === null) return;
+    // Once every message is revealed, stop advancing and leave the full
+    // transcript on screen rather than resetting state from inside the effect.
+    if (revealed >= thread.messages.length) return;
+    const timer = setTimeout(() => setRevealed((n) => (n ?? 0) + 1), 700);
+    return () => clearTimeout(timer);
+  }, [revealed, thread.messages.length]);
+
+  const shown =
+    revealed === null ? thread.messages : thread.messages.slice(0, revealed);
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3 border-b border-border px-6 py-4">
+        <div>
+          <h1 className="text-base font-medium">סוכני WhatsApp</h1>
+          <p className="font-mono text-xs text-muted-foreground" dir="ltr">
+            multi-agent · shared infrastructure
+          </p>
+        </div>
+      </div>
+
+      <div className="min-w-0 flex-1 overflow-auto px-6 py-6">
+        <Tabs defaultValue="agents">
+          <TabsList>
+            <TabsTrigger value="agents">סוכנים ושיחות</TabsTrigger>
+            <TabsTrigger value="metrics">מדדים</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="agents" className="mt-6 space-y-5">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {seedAgents.map((a) => {
+                const status = statuses[a.id];
+                const selected = a.id === agentId;
+                return (
+                  <div
+                    key={a.id}
+                    className={`rounded-lg border bg-card transition-colors ${
+                      selected
+                        ? "border-healthy/50 bg-healthy/5"
+                        : "border-border hover:border-border/80 hover:bg-card/60"
+                    }`}
+                  >
+                    {/* Selecting the agent and pausing it are separate controls:
+                        a button inside a button is invalid HTML. */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAgentId(a.id);
+                        const first = threads.find((t) => t.agentId === a.id);
+                        if (first) setThreadId(first.id);
+                        // The previous agent's status filter would hide
+                        // everything under the new one.
+                        setStatusFilter("all");
+                        setRevealed(null);
+                      }}
+                      className="w-full px-4 pt-3.5 text-right"
+                    >
+                    <div className="flex items-start gap-2">
+                      <span
+                        className={`mt-1.5 size-2 shrink-0 rounded-full ${
+                          status === "active" ? "bg-healthy" : "bg-muted-foreground"
+                        }`}
+                      />
+                      <span className="text-sm leading-tight font-medium">
+                        {a.name}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                      {a.purpose}
+                    </p>
+                    <p
+                      className="mt-2 font-mono text-[10px] text-muted-foreground"
+                      dir="ltr"
+                    >
+                      {a.waNumber} · {a.model}
+                    </p>
+                    </button>
+                    <div className="mx-4 mt-3 flex items-center justify-between border-t border-border py-2.5">
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        {a.today} הודעות היום
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-6 px-2 font-mono text-[10px]"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setStatuses((prev) => ({
+                            ...prev,
+                            [a.id]:
+                              prev[a.id] === "active" ? "paused" : "active",
+                          }));
+                        }}
+                      >
+                        {status === "active" ? "השהה" : "הפעל"}
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+              <div className="space-y-3">
+                <Select
+                  value={statusFilter}
+                  onValueChange={(v) => setStatusFilter(v ?? "all")}
+                >
+                  <SelectTrigger className="font-mono text-xs">
+                    <span data-slot="select-value" className="flex flex-1">
+                      {statusFilter === "all"
+                        ? "כל השיחות"
+                        : THREAD_STATUS_LABEL[statusFilter as ThreadStatus]}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">כל השיחות</SelectItem>
+                    {agentStatuses.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {THREAD_STATUS_LABEL[s]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <div className="overflow-hidden rounded-lg border border-border">
+                  {visibleThreads.length === 0 && (
+                    <p className="px-4 py-8 text-center font-mono text-xs text-muted-foreground">
+                      אין שיחות בסטטוס הזה
+                    </p>
+                  )}
+                  {visibleThreads.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setThreadId(t.id);
+                        setRevealed(null);
+                      }}
+                      className={`flex w-full flex-col gap-1.5 border-b border-border px-4 py-3 text-right transition-colors last:border-b-0 ${
+                        t.id === thread.id ? "bg-card" : "hover:bg-card/50"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <UserRound className="size-3 text-muted-foreground" />
+                        <span className="text-xs font-medium">{t.leadName}</span>
+                        <span className="mr-auto font-mono text-[10px] text-muted-foreground">
+                          {t.lastAt}
+                        </span>
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className={`w-fit text-[10px] ${STATUS_STYLE[t.status]}`}
+                      >
+                        {THREAD_STATUS_LABEL[t.status]}
+                      </Badge>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex min-h-[420px] flex-col overflow-hidden rounded-lg border border-border bg-card/30">
+                <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+                  <div>
+                    <p className="text-sm font-medium">{thread.leadName}</p>
+                    <p
+                      className="font-mono text-[10px] text-muted-foreground"
+                      dir="ltr"
+                    >
+                      {thread.waNumber}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mr-auto h-7 gap-1.5 px-2.5 font-mono text-[10px]"
+                    onClick={() => setRevealed(0)}
+                  >
+                    <Play className="size-3" />
+                    הצג שלב-שלב
+                  </Button>
+                </div>
+
+                <div className="flex-1 space-y-3 overflow-auto p-4">
+                  {shown.map((m, i) =>
+                    m.from === "system" ? (
+                      <p
+                        key={i}
+                        className="mx-auto w-fit rounded-full border border-border bg-secondary px-3 py-1 font-mono text-[10px] text-muted-foreground"
+                      >
+                        {m.text}
+                      </p>
+                    ) : (
+                      <div
+                        key={i}
+                        className={`flex ${m.from === "agent" ? "justify-start" : "justify-end"}`}
+                      >
+                        <div
+                          className={`max-w-[78%] rounded-lg px-3 py-2 text-[13px] leading-relaxed ${
+                            m.from === "agent"
+                              ? "bg-secondary text-foreground"
+                              : "bg-healthy/12 text-foreground"
+                          }`}
+                        >
+                          {m.text}
+                          <span className="mt-1 block font-mono text-[9px] text-muted-foreground">
+                            {m.at}
+                          </span>
+                        </div>
+                      </div>
+                    ),
+                  )}
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="metrics" className="mt-6 space-y-5">
+            <div className="grid gap-3 sm:grid-cols-4">
+              {funnel.map((f, i) => (
+                <div
+                  key={f.stage}
+                  className="rounded-lg border border-border bg-card px-4 py-3.5"
+                >
+                  <p className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+                    {f.stage}
+                  </p>
+                  <p
+                    className="mt-2 font-mono text-2xl"
+                    style={{ color: FUNNEL_COLORS[i] }}
+                  >
+                    {f.value.toLocaleString()}
+                  </p>
+                  {i > 0 && (
+                    <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+                      {((f.value / funnel[i - 1].value) * 100).toFixed(1)}% מהשלב
+                      הקודם
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-lg border border-border bg-card p-5">
+              <h2 className="text-sm font-medium">משפך — 11 שבועות ראשונים</h2>
+              <div className="mt-5 h-56" dir="ltr">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={funnel} layout="vertical">
+                    <CartesianGrid stroke="#1e2b34" horizontal={false} />
+                    <XAxis
+                      type="number"
+                      stroke="#8398a4"
+                      tick={{ fontSize: 10, fontFamily: "monospace" }}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey="stage"
+                      stroke="#8398a4"
+                      tick={{ fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={92}
+                    />
+                    <ChartTooltip
+                      contentStyle={{
+                        background: "#111a20",
+                        border: "1px solid #1e2b34",
+                        borderRadius: 6,
+                        fontSize: 11,
+                      }}
+                    />
+                    <Bar dataKey="value" radius={[0, 3, 3, 0]}>
+                      {funnel.map((_, i) => (
+                        <Cell key={i} fill={FUNNEL_COLORS[i]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-border bg-card p-5">
+              <h2 className="text-sm font-medium">נפח הודעות לפי שעה</h2>
+              <div className="mt-5 h-44" dir="ltr">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={dailyVolume}>
+                    <CartesianGrid stroke="#1e2b34" vertical={false} />
+                    <XAxis
+                      dataKey="hour"
+                      stroke="#8398a4"
+                      tick={{ fontSize: 10, fontFamily: "monospace" }}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      stroke="#8398a4"
+                      tick={{ fontSize: 10, fontFamily: "monospace" }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={30}
+                    />
+                    <ChartTooltip
+                      contentStyle={{
+                        background: "#111a20",
+                        border: "1px solid #1e2b34",
+                        borderRadius: 6,
+                        fontFamily: "monospace",
+                        fontSize: 11,
+                      }}
+                    />
+                    <Bar dataKey="messages" fill="#3fd6a8" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </>
+  );
+}
