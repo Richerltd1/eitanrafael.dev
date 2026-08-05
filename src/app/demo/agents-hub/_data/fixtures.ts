@@ -418,6 +418,49 @@ export const threads: Thread[] = [
   },
 ];
 
+// --- מגמה שבועית ------------------------------------------------------------
+// הלידים עלו כשהגדילו את תקציב הפרסום, ואחוז הכניסה לשיחה ירד — איכות
+// הליד נשחקה. הסכומים מתיישבים בדיוק עם `funnel`: 7,414 לידים, 1,664 בשיחה.
+export const weekly = [
+  { week: 1, leads: 480, engaged: 132 },
+  { week: 2, leads: 520, engaged: 138 },
+  { week: 3, leads: 588, engaged: 151 },
+  { week: 4, leads: 640, engaged: 160 },
+  { week: 5, leads: 672, engaged: 163 },
+  { week: 6, leads: 700, engaged: 165 },
+  { week: 7, leads: 728, engaged: 164 },
+  { week: 8, leads: 756, engaged: 163 },
+  { week: 9, leads: 784, engaged: 160 },
+  { week: 10, leads: 812, engaged: 157 },
+  { week: 11, leads: 734, engaged: 111 },
+];
+
+function engagementPct(weeks: typeof weekly) {
+  const leads = weeks.reduce((sum, w) => sum + w.leads, 0);
+  const engaged = weeks.reduce((sum, w) => sum + w.engaged, 0);
+  return (engaged / leads) * 100;
+}
+
+export const engagementFirst3 = engagementPct(weekly.slice(0, 3));
+export const engagementLast3 = engagementPct(weekly.slice(-3));
+/** שלילי במכוון: הרחבת התקציב הביאה לידים פחות איכותיים. */
+export const engagementDeltaPp = engagementLast3 - engagementFirst3;
+
+export const operations = {
+  /** הנקודה כולה: נציג ענה בתוך שעות, הסוכן עונה בתוך שניות. */
+  medianFirstResponseSeconds: 38,
+  medianFirstResponseBeforeMinutes: 247,
+  /** 1,664 שיחות × כ-9 דקות עבודת נציג לכל שיחה. */
+  repHoursSaved: 251,
+  /** עלות הפעלת המערכת לכל התקופה, בשקלים. */
+  spendIls: 4920,
+  /** שיעור השיחות שהסוכן סגר בלי מעורבות אדם. */
+  containmentPct: 82.4,
+} as const;
+
+export const costPerBookedMeeting = operations.spendIls / funnel[2].value;
+export const costPerClosedDeal = operations.spendIls / funnel[3].value;
+
 export const dailyVolume = [
   { hour: "08", messages: 12 },
   { hour: "09", messages: 34 },

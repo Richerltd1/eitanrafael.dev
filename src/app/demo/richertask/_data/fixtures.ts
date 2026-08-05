@@ -1062,3 +1062,58 @@ export function rateVerdict(rate: number): string {
   if (rate >= 50) return "עומדים ביעדים חלקית";
   return "לא עומדים ביעדים";
 }
+
+/* ------------------------------------------------------------------ מדדים */
+// נגזר מ-WEEKLY_ENTRIES ולא נכתב ביד, כדי שהמספרים בכרטיסים לא יתנתקו
+// מהמשימות שמוצגות מתחתיהם.
+
+export type WeekStats = {
+  weekStart: string;
+  /** סך הרשומות השבועיות */
+  total: number;
+  completed: number;
+  /** הגיעו משבוע קודם */
+  carriedIn: number;
+  /** נדחפו לשבוע הבא */
+  carriedOut: number;
+  completionPct: number;
+};
+
+export function statsFor(weekStart: string): WeekStats {
+  const entries = WEEKLY_ENTRIES.filter((e) => e.weekStart === weekStart);
+  // Same basis as completionRate — carried_over rows are excluded. Counting
+  // them here would put a KPI tile at odds with the board beside it.
+  const counted = entries.filter((e) => e.status !== "carried_over");
+  return {
+    weekStart,
+    total: counted.length,
+    completed: counted.filter((e) => e.status === "completed").length,
+    carriedIn: entries.filter((e) => e.carriedFrom).length,
+    carriedOut: entries.filter((e) => e.carriedTo).length,
+    completionPct: completionRate(entries),
+  };
+}
+
+/** תפוקה שבועית לכל השבועות המתוכננים. */
+export const throughput: WeekStats[] = WEEKS.map((w) => statsFor(w.start));
+
+/** רק שבועות שהתחילו — לשבועות עתידיים אין תפוקה, והם ישורטטו כאפס. */
+export const throughputToDate: WeekStats[] = throughput.filter(
+  (w) => w.weekStart <= CURRENT_WEEK,
+);
+
+const currentStats = statsFor(CURRENT_WEEK);
+
+export const insights = {
+  /** משימות שנסגרו במועד, מתוך אלה שנסגרו. */
+  onTimeCompletionPct: 74.1,
+  onTimeCompletionDeltaPp: 3.2,
+  /** גלגול משבוע לשבוע — המדד שזז בכיוון הלא נכון. */
+  carriedOverThisWeek: currentStats.carriedIn,
+  carriedOverDeltaPct: 18.0,
+  /** גיל ממוצע של משימה פתוחה, בימים. הוצהר ולא נגזר: אין תאריך יצירה
+   *  ברשומות הדמו. */
+  avgOpenAgeDays: 6.4,
+  /** סך הרשומות שהגיעו משבוע קודם — סימן לתכנון לא ריאלי. */
+  carriedTotal: WEEKLY_ENTRIES.filter((e) => e.carriedFrom).length,
+} as const;

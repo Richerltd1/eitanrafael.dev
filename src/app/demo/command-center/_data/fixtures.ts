@@ -50,7 +50,8 @@ export const estate = {
   warning: 31,
   failing: 14,
   dependencies: 793,
-  opsConsumed: 1_412_600,
+  // 2.6x the plan allowance — the overspend the real Command Center surfaced.
+  opsConsumed: 2_612_400,
   opsPlan: 1_000_000,
 };
 
@@ -137,6 +138,45 @@ export const graphEdges: GraphEdge[] = [
   { id: "e13", source: "fb-deal", target: "out-rep", derivedFrom: "stage trigger" },
   { id: "e14", source: "fb-map", target: "out-rep", derivedFrom: "field read" },
 ];
+
+// --- Operating metrics ------------------------------------------------------
+// Success rate is derived from errorSeries rather than written down, so the
+// headline number can never drift away from the chart sitting next to it.
+
+function totals(from: number, to: number) {
+  const window = errorSeries.slice(from, to);
+  const errors = window.reduce((sum, d) => sum + d.errors, 0);
+  const runs = window.reduce((sum, d) => sum + d.runs, 0);
+  return { errors, runs, successPct: (1 - errors / runs) * 100 };
+}
+
+/** Last seven days, Jul 30 – Aug 5. */
+export const last7 = totals(7, 14);
+/** The seven before that, Jul 23 – 29. */
+export const prev7 = totals(0, 7);
+
+/** Negative: the Questionnaire intake failure dragged the week down. */
+export const successRateDeltaPp = last7.successPct - prev7.successPct;
+
+export const operations = {
+  /** Manual work no longer done by a person, per week. */
+  hoursReclaimedPerWeek: 14.5,
+  hoursReclaimedDeltaPct: 6.2,
+  /** Before this tool, a failure surfaced when a rep noticed a missing lead. */
+  meanTimeToDetectMinutes: 4.2,
+  meanTimeToDetectBeforeMinutes: 310,
+  /** Detection got fast; resolution has not. The failures left are the hard
+   *  ones, so this metric is deliberately moving the wrong way. */
+  meanTimeToResolveMinutes: 68,
+  meanTimeToResolveDeltaPct: 11.4,
+  runsPerDay: errorSeries[errorSeries.length - 1].runs,
+} as const;
+
+/** Worst offenders by error volume — derived, so it stays true to the table. */
+export const worstOffenders = [...automations]
+  .filter((a) => a.errors24h > 0)
+  .sort((a, b) => b.errors24h - a.errors24h)
+  .slice(0, 5);
 
 /** Everything reachable downstream of a node, for impact highlighting. */
 export function downstreamOf(nodeId: string): Set<string> {
