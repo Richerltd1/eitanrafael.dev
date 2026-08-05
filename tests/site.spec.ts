@@ -19,12 +19,30 @@ test.describe("home", () => {
     }
   });
 
-  test("states the positioning and availability", async ({ page }) => {
+  test("leads with the name and states the positioning", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      /production systems/i,
+
+    // The h1 is the name, split across an outlined and a solid word.
+    const h1 = page.getByRole("heading", { level: 1 });
+    await expect(h1).toContainText("Eitan");
+    await expect(h1).toContainText("Rafael");
+
+    // The positioning claim moved out of the h1 into the intro line.
+    await expect(page.locator("#intro-line")).toContainText(
+      /production systems where CRMs, messaging APIs and AI agents meet/i,
     );
-    await expect(page.getByText(/open to roles/i)).toBeVisible();
+
+    await expect(
+      page.getByRole("link", { name: /get in touch/i }).first(),
+    ).toBeVisible();
+  });
+
+  test("reveal content is visible without relying on animation", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    // Reveal stamps data-inview; if it ever failed, the copy must still read.
+    await expect(page.locator("#intro-line")).toBeVisible();
   });
 });
 

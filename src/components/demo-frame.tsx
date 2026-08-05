@@ -14,37 +14,38 @@ type DemoFrameProps = {
 /**
  * Boots a demo on click rather than on page load.
  *
- * The demos are real routes in this app, so the iframe is same-origin and needs
- * no CSP negotiation. Loading on click keeps the case study fast to read and
+ * The demos are real routes in this app, so the iframe is same-origin and
+ * needs no CSP negotiation. Loading on click keeps the case study fast and
  * means a visitor who never clicks never pays for the demo.
  *
- * Below lg the iframe is replaced by a new-tab link: these are dense desktop
- * dashboards, and squeezing one into a phone-width frame is worse than honest.
+ * The handoff specifies the facade from `md:` up. We use `lg:` instead: these
+ * dashboards collapse their own sidebars below 1024px, so a frame between
+ * 768 and 1024 shows a degraded version of the thing it is meant to prove.
  */
 export function DemoFrame({ src, handle, note }: DemoFrameProps) {
   const [booted, setBooted] = useState(false);
 
   return (
     /* The case study is a narrow prose column, but these are dense desktop
-       dashboards — at 768px their own sidebars collapse. So the frame breaks
-       out of the column and centres itself on the viewport instead. */
-    <figure className="relative left-1/2 my-12 w-[min(1200px,92vw)] -translate-x-1/2">
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        {/* Address bar. Shows the real route, because it is the real route. */}
-        <div className="flex items-center gap-3 border-b border-border bg-background/60 px-4 py-2.5">
-          <div className="flex gap-1.5" aria-hidden>
-            <span className="size-2.5 rounded-full bg-fault/60" />
-            <span className="size-2.5 rounded-full bg-warn/60" />
-            <span className="size-2.5 rounded-full bg-healthy/60" />
+       dashboards — the frame breaks out and centres on the viewport. */
+    <figure className="relative left-1/2 my-14 w-[min(1200px,92vw)] -translate-x-1/2">
+      <div className="overflow-hidden rounded-xl border border-ink-800 bg-ink-900">
+        {/* Address bar. Shows the real route, because it is the real route.
+            Window dots are ink tones — status colours stay meaning-bearing. */}
+        <div className="flex items-center gap-3 border-b border-ink-800 bg-ink-950/60 px-4 py-2.5">
+          <div aria-hidden className="flex gap-1.5">
+            <span className="size-2.5 rounded-full bg-ink-700" />
+            <span className="size-2.5 rounded-full bg-ink-700" />
+            <span className="size-2.5 rounded-full bg-ink-600" />
           </div>
-          <code className="truncate font-mono text-xs text-muted-foreground">
-            eitanrafael.dev<span className="text-foreground">{src}</span>
+          <code className="truncate font-mono text-xs text-faint">
+            eitanrafael.dev<span className="text-fg">{src}</span>
           </code>
           <a
             href={src}
             target="_blank"
             rel="noreferrer"
-            className="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-healthy hover:underline"
+            className="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs text-faint transition-colors hover:text-accent"
           >
             open
             <ArrowUpRight className="size-3" />
@@ -65,13 +66,13 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
             <button
               type="button"
               onClick={() => setBooted(true)}
-              className="group size-full cursor-pointer bg-[radial-gradient(circle_at_50%_40%,rgba(63,214,168,0.09),transparent_60%)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-healthy"
+              className="group size-full cursor-pointer bg-[radial-gradient(circle_at_50%_40%,rgba(201,241,88,0.10),transparent_60%)]"
             >
               <span className="flex flex-col items-center gap-4">
-                <span className="flex size-14 items-center justify-center rounded-full border border-healthy/40 bg-healthy/10 transition-transform duration-300 group-hover:scale-110">
-                  <Play className="size-5 fill-healthy text-healthy" />
+                <span className="flex size-14 items-center justify-center rounded-full border border-accent/40 bg-accent/10 transition-transform duration-300 group-hover:scale-110">
+                  <Play className="size-5 fill-accent text-accent" />
                 </span>
-                <span className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
+                <span className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
                   Start the demo
                 </span>
               </span>
@@ -86,19 +87,19 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
           rel="noreferrer"
           className="flex flex-col items-center gap-3 px-6 py-14 text-center lg:hidden"
         >
-          <span className="flex size-12 items-center justify-center rounded-full border border-healthy/40 bg-healthy/10">
-            <ArrowUpRight className="size-5 text-healthy" />
+          <span className="flex size-12 items-center justify-center rounded-full border border-accent/40 bg-accent/10">
+            <ArrowUpRight className="size-5 text-accent" />
           </span>
-          <span className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
+          <span className="font-mono text-xs tracking-[0.2em] text-muted uppercase">
             Open the demo in a new tab
           </span>
-          <span className="max-w-xs text-sm text-muted-foreground">
+          <span className="max-w-xs text-sm text-faint">
             It is a desktop dashboard, so it needs a wider screen than this one.
           </span>
         </a>
       </div>
 
-      <figcaption className="mt-3 font-mono text-xs leading-relaxed text-muted-foreground">
+      <figcaption className="mt-3 font-mono text-xs leading-relaxed text-faint">
         {note}
       </figcaption>
     </figure>
