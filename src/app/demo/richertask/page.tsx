@@ -179,6 +179,15 @@ export default function RicherTaskDemo() {
   }
 
   /**
+   * Move a task to a different day inside the same week. Distinct from
+   * `move`, which carries a task into the *next* week and leaves a
+   * carried_over tombstone behind — this is a plain reschedule.
+   */
+  function moveToDay(id: string, day: number) {
+    setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, day } : e)));
+  }
+
+  /**
    * Carry a task into the following week: the current row becomes a
    * `carried_over` tombstone and a fresh `planned` row appears in the next week
    * on the chosen day, keeping the task id and the manager notes.
@@ -704,6 +713,7 @@ export default function RicherTaskDemo() {
                 onToggle={toggle}
                 onStatus={setStatus}
                 onMove={move}
+                onMoveToDay={moveToDay}
                 onOpen={setActiveId}
               />
 

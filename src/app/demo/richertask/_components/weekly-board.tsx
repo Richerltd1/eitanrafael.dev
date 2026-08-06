@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarOff } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CalendarOff, GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   CURRENT_WEEK,
@@ -23,6 +24,8 @@ type Section = {
   dot: string;
   bar: string;
   today?: boolean;
+  /** Only set when grouping by day — the drop target index. */
+  day?: number;
   entries: WeeklyEntry[];
 };
 
@@ -35,6 +38,7 @@ export function WeeklyBoard({
   onToggle,
   onStatus,
   onMove,
+  onMoveToDay,
   onOpen,
 }: {
   entries: WeeklyEntry[];
@@ -45,8 +49,44 @@ export function WeeklyBoard({
   onToggle: (id: string) => void;
   onStatus: (id: string, status: WeeklyStatus) => void;
   onMove: (id: string, day: number) => void;
+  onMoveToDay: (id: string, day: number) => void;
   onOpen: (id: string) => void;
 }) {
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropDay, setDropDay] = useState<number | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const cardRefs = useRef(new Map<string, HTMLDivElement>());
+  const pendingFocus = useRef<string | null>(null);
+
+  /**
+   * Put focus back on the moved card once React has committed it into its new
+   * section. A requestAnimationFrame here is too early — the old node is gone
+   * and the new one is not mounted yet, so focus silently lands on <body> and
+   * the keyboard user cannot press the arrow again.
+   *
+   * Deliberately no dependency array and no setState: this must run after
+   * every commit, and setting state in an effect body fails lint.
+   */
+  useEffect(() => {
+    const id = pendingFocus.current;
+    if (!id) return;
+    pendingFocus.current = null;
+    cardRefs.current.get(id)?.focus();
+  });
+
+  /** Rescheduling only makes sense against days, not status buckets. */
+  const canReorder = grouping === "day";
+  const lastDay = DAY_NAMES.length - 1;
+
+  function reschedule(entry: WeeklyEntry, day: number) {
+    if (day < 0 || day > lastDay || day === entry.day) return;
+    onMoveToDay(entry.id, day);
+    setAnnouncement(`${entry.title} — הועבר ליום ${DAY_NAMES[day]}`);
+    // The card re-renders inside a different section; the effect above puts
+    // focus back once that commit has landed.
+    pendingFocus.current = entry.id;
+  }
+
   const sections: Section[] =
     grouping === "day"
       ? DAY_NAMES.map((name, day) => ({
@@ -56,6 +96,7 @@ export function WeeklyBoard({
           dot: "bg-muted-foreground/40",
           bar: "bg-healthy",
           today: weekStart === CURRENT_WEEK && day === TODAY_DAY,
+          day,
           entries: entries.filter((e) => e.day === day),
         }))
       : STATUS_ORDER.map((status) => ({
@@ -87,6 +128,18 @@ export function WeeklyBoard({
 
   return (
     <div className="space-y-3">
+      {/* Announcements for screen readers — a silent drag would leave a
+          keyboard user with no idea the task moved. */}
+      <p aria-live="polite" role="status" className="sr-only">
+        {announcement}
+      </p>
+
+      {canReorder && (
+        <p className="font-mono text-[10.5px] text-faint">
+          גרירה או ↑↓ מעבירות משימה בין ימים
+        </p>
+      )}
+
       {visible.map((section) => {
         const total = section.entries.filter(
           (e) => e.status !== "carried_over",
@@ -95,13 +148,47 @@ export function WeeklyBoard({
           (e) => e.status === "completed",
         ).length;
         const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        const isDropTarget =
+          canReorder && section.day !== undefined && dropDay === section.day;
 
         return (
           <section
             key={section.key}
+            onDragOver={
+              canReorder && section.day !== undefined
+                ? (e) => {
+                    // Without preventDefault the browser refuses the drop.
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    setDropDay(section.day!);
+                  }
+                : undefined
+            }
+            onDrop={
+              canReorder && section.day !== undefined
+                ? (e) => {
+                    e.preventDefault();
+                    // Read the id off dataTransfer rather than React state:
+                    // state is only guaranteed current a render after
+                    // dragstart, so a fast drag could drop with a stale
+                    // closure. dataTransfer is the HTML5 contract for exactly
+                    // this. State is the fallback.
+                    const id =
+                      e.dataTransfer.getData("text/plain") || draggingId;
+                    const entry = entries.find((x) => x.id === id);
+                    if (entry) reschedule(entry, section.day!);
+                    setDraggingId(null);
+                    setDropDay(null);
+                  }
+                : undefined
+            }
             className={cn(
-              "overflow-hidden rounded-lg border bg-card/40",
-              section.today ? "border-brand/30" : "border-border",
+              "overflow-hidden rounded-lg border bg-card/40 transition-colors",
+              isDropTarget
+                ? "border-t-2 border-dashed border-t-brand"
+                : section.today
+                  ? "border-brand/30"
+                  : "border-border",
             )}
           >
             <header className="flex items-center gap-2 border-b border-border bg-card/60 px-3 py-2">
@@ -158,25 +245,88 @@ export function WeeklyBoard({
 
             {section.entries.length === 0 ? (
               <p className="px-3 py-3 text-[11.5px] text-muted-foreground">
-                אין משימות מתוכננות ליום זה
+                {isDropTarget ? "שחרר כאן" : "אין משימות מתוכננות ליום זה"}
               </p>
             ) : (
               <div>
-                {section.entries.map((entry) => (
-                  <TaskRow
-                    key={entry.id}
-                    entry={entry}
-                    onToggle={onToggle}
-                    onStatus={onStatus}
-                    onMove={onMove}
-                    onOpen={onOpen}
-                    canMove={
-                      nextWeekStart !== undefined &&
-                      entry.status !== "carried_over"
-                    }
-                    nextWeekStart={nextWeekStart}
-                  />
-                ))}
+                {section.entries.map((entry) => {
+                  const draggable =
+                    canReorder && entry.status !== "carried_over";
+                  const isDragging = draggingId === entry.id;
+
+                  return (
+                    <div
+                      key={entry.id}
+                      ref={(el) => {
+                        if (el) cardRefs.current.set(entry.id, el);
+                        else cardRefs.current.delete(entry.id);
+                      }}
+                      draggable={draggable}
+                      tabIndex={draggable ? 0 : -1}
+                      aria-label={
+                        draggable
+                          ? `${entry.title}. יום ${DAY_NAMES[entry.day]}. לחיצה על חץ למעלה או למטה מעבירה ליום אחר.`
+                          : entry.title
+                      }
+                      onDragStart={(e) => {
+                        // Firefox refuses to begin a drag unless dataTransfer
+                        // carries something, even though the drop handler
+                        // reads the id from React state rather than from here.
+                        e.dataTransfer.setData("text/plain", entry.id);
+                        e.dataTransfer.effectAllowed = "move";
+                        setDraggingId(entry.id);
+                      }}
+                      onDragEnd={() => {
+                        setDraggingId(null);
+                        setDropDay(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (!draggable) return;
+                        // Up/Down rather than Left/Right: the days are stacked
+                        // vertically here, so arrows follow what is on screen.
+                        if (e.key === "ArrowDown") {
+                          e.preventDefault();
+                          reschedule(entry, entry.day + 1);
+                        } else if (e.key === "ArrowUp") {
+                          e.preventDefault();
+                          reschedule(entry, entry.day - 1);
+                        }
+                      }}
+                      className={cn(
+                        // Inset ring rather than the global offset outline: on
+                        // a full-width row an offset outline gets clipped by
+                        // the section's overflow-hidden.
+                        "flex items-stretch outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset",
+                        draggable && "cursor-grab active:cursor-grabbing",
+                        isDragging &&
+                          "opacity-90 shadow-lg motion-safe:rotate-[4deg]",
+                      )}
+                    >
+                      {draggable && (
+                        <span
+                          aria-hidden
+                          className="grid w-5 shrink-0 place-items-center text-faint opacity-40 transition-opacity group-hover:opacity-100"
+                        >
+                          <GripVertical className="size-3.5" />
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <TaskRow
+                          entry={entry}
+                          onToggle={onToggle}
+                          onStatus={onStatus}
+                          onMove={onMove}
+                          onOpen={onOpen}
+                          canMove={
+                            nextWeekStart !== undefined &&
+                            entry.status !== "carried_over"
+                          }
+                          nextWeekStart={nextWeekStart}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>

@@ -144,4 +144,73 @@ test.describe("richertask demo", () => {
   test("is right-to-left", async ({ page }) => {
     await expect(page.locator("[dir=rtl]").first()).toBeAttached();
   });
+
+  /** Which day section a task currently sits in, found by its title. */
+  const dayOf = (page: import("@playwright/test").Page, title: string) =>
+    page.evaluate(
+      (t) =>
+        [...document.querySelectorAll('[draggable="true"]')]
+          .find((el) => el.getAttribute("aria-label")?.startsWith(t))
+          ?.closest("section")
+          ?.querySelector("header span:nth-of-type(2)")
+          ?.textContent?.trim() ?? null,
+      title,
+    );
+
+  test("a task moves between days with the arrow keys", async ({ page }) => {
+    const card = page.locator('[draggable="true"]').first();
+    const title = (await card.getAttribute("aria-label"))!.split(".")[0];
+
+    const before = await dayOf(page, title);
+    await card.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(() => dayOf(page, title)).not.toBe(before);
+
+    // Focus has to survive the move or a second press does nothing — the card
+    // re-renders into a different section, which once dropped focus to <body>.
+    const moved = await dayOf(page, title);
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(() => dayOf(page, title)).not.toBe(moved);
+
+    // And it goes back the other way.
+    const twice = await dayOf(page, title);
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(() => dayOf(page, title)).not.toBe(twice);
+  });
+
+  test("moving a task announces it for screen readers", async ({ page }) => {
+    const live = page.locator('[aria-live="polite"]');
+    await expect(live).toBeAttached();
+
+    await page.locator('[draggable="true"]').first().focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(live).toContainText("הועבר ליום");
+  });
+
+  test("a task can be dragged onto another day", async ({ page }) => {
+    const title = (await page
+      .locator('[draggable="true"]')
+      .first()
+      .getAttribute("aria-label"))!.split(".")[0];
+    const before = await dayOf(page, title);
+
+    // locator.dragTo() drives mouse events, which do not trigger native HTML5
+    // drag-and-drop in Chromium — so dispatch real DragEvents with a shared
+    // DataTransfer instead. This exercises our dragstart/dragover/drop
+    // handlers; the browser's own drag machinery is not our code.
+    await page.evaluate(() => {
+      const card = document.querySelector('[draggable="true"]')!;
+      const target = [...document.querySelectorAll("section:has(header)")][3];
+      const dataTransfer = new DataTransfer();
+      const fire = (el: Element, type: string) =>
+        el.dispatchEvent(
+          new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }),
+        );
+      fire(card, "dragstart");
+      fire(target, "dragover");
+      fire(target, "drop");
+    });
+
+    await expect.poll(() => dayOf(page, title)).not.toBe(before);
+  });
 });
