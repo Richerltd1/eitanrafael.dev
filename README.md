@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# eitanrafael.dev
 
-## Getting Started
+My engineering portfolio — live at **[eitanrafael.dev](https://eitanrafael.dev)**.
 
-First, run the development server:
+The premise: instead of describing the systems I build, the site lets you run
+them. Three production systems are reproduced as interactive demos, populated
+entirely with synthetic data, embedded in their case studies as same-origin
+iframes that boot on click.
+
+## The three systems
+
+| Demo | The real system | Notes |
+|---|---|---|
+| [`/demo/command-center`](https://eitanrafael.dev/demo/command-center) | Automation health monitoring across Make.com / n8n / Fireberry (~341 automations) | Inferred dependency graph; edges carry their derivation evidence and can be marked incorrect, which recomputes the blast radius |
+| [`/demo/agents-hub`](https://eitanrafael.dev/demo/agents-hub) | Multi-agent WhatsApp AI qualifying inbound leads in Hebrew | RTL, per-agent status vocabularies, funnel metrics |
+| [`/demo/richertask`](https://eitanrafael.dev/demo/richertask) | Weekly planning board used daily by a college's staff | RTL, drag-and-drop between days with a full keyboard equivalent and `aria-live` announcements |
+
+Every number in the demos is invented. Aggregate figures mirror the real
+systems; no row, conversation or record is real. Each demo says so in its
+top bar — that badge is a hard constraint, not decoration.
+
+## Stack
+
+Next.js 16 (App Router) · TypeScript · Tailwind v4 · shadcn/ui (Base UI) ·
+recharts · @xyflow/react · Playwright.
+
+No database, no environment variables, no external font requests — the whole
+site runs from static fixtures, deliberately, so the demos work forever with
+zero configuration.
+
+## Tests
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run test:e2e          # full suite against a local production build
+npx playwright test -c playwright.live.config.ts   # same tests against the deployed site
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+72 end-to-end tests. Beyond the usual route/content coverage they lock in
+behaviours that once shipped broken: horizontal-overflow guards on every
+route, WCAG-AA contrast computed from the live tokens, focus-visible on
+keyboard paths, and the hero portrait's full interaction set (grab, drag
+bounds, momentum glide, shake, long-hold, drop-bounce, double-click, and the
+five-click face slot machine).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Decisions
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Architecture decisions worth reading before judging any of the code:
 
-## Learn More
+- [`docs/adr/0001`](docs/adr/0001-demos-are-routes-in-this-app.md) — the demos
+  are routes in this app, not separate deployments
+- [`docs/adr/0002`](docs/adr/0002-clients-are-named-publicly.md) — clients are
+  named publicly, and why that was a deliberate trade-off
+- [`CONTEXT.md`](CONTEXT.md) — the project's vocabulary
 
-To learn more about Next.js, take a look at the following resources:
+The commit history is written to be read — several commits document real
+debugging (a dropped `requestAnimationFrame` during hydration, a React
+Compiler classification quirk) in enough detail to retrace the investigation.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Run it
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+npm run dev
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+That's all. There is nothing to configure.
