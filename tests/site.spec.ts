@@ -164,6 +164,57 @@ test.describe("home", () => {
     await page.mouse.up();
   });
 
+  test("shaking him brings on the worried face early", async ({ page }) => {
+    await page.goto("/");
+    const img = page.locator("#hero-portrait");
+    const box = (await img.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await expect(img).toHaveAttribute("src", /portrait-6\.webp/);
+
+    // Rapid back-and-forth: direction reversals, not distance, are the signal.
+    for (let i = 0; i < 6; i++) {
+      await page.mouse.move(cx - 40, cy);
+      await page.mouse.move(cx + 40, cy);
+    }
+
+    // Worried well before the 3s long-hold could account for it.
+    await expect(img).toHaveAttribute("src", /portrait-3\.webp/, {
+      timeout: 1500,
+    });
+    await page.mouse.up();
+  });
+
+  test("a long drop lands with a squash-bounce", async ({ page }) => {
+    await page.goto("/");
+    const img = page.locator("#hero-portrait");
+    const box = (await img.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx - 320, cy, { steps: 8 });
+    await page.mouse.up();
+
+    // When the glide settles, the frame plays a WAAPI squash animation.
+    // Constant 100ms probing so the 650ms window can't slip between polls.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const frame = document.getElementById("hero-portrait")!
+              .parentElement!;
+            return frame.getAnimations().length;
+          }),
+        { timeout: 8000, intervals: [100] },
+      )
+      .toBeGreaterThan(0);
+  });
+
   test("double-click earns the wink and OK sign", async ({ page }) => {
     await page.goto("/");
     const img = page.locator("#hero-portrait");

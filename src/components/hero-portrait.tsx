@@ -54,6 +54,13 @@ type GrabState = {
   maxX: number;
   minY: number;
   maxY: number;
+  /** Shake detection: sign of the last meaningful horizontal move, how many
+   *  direction reversals in the current burst, and when the last one was. */
+  shakeSign: number;
+  shakeCount: number;
+  shakeAt: number;
+  /** How far from home he was released — a big drop earns a landing bounce. */
+  dropDist: number;
 };
 
 /**
@@ -64,7 +71,9 @@ type GrabState = {
  *  - the card glides down the page on a rAF loop, with a small momentum tilt
  *  - over the work section it collapses to a face-only box parked in the gutter
  *  - the figure can be grabbed (fine pointers only): he goes wide-eyed, dangles
- *    with the drag, springs back on release, then flashes a relieved grin
+ *    with the drag, glides back on release, then flashes a relieved grin;
+ *    shaking him or holding him too long earns the worried face, a long drop
+ *    lands with a squash-bounce, and a double-click gets the wink + OK
  *
  * All grab state lives in refs and the pointer handlers are React props, so
  * the rAF loop and the handlers can never end up in different effect
@@ -102,6 +111,10 @@ export function HeroPortrait() {
     maxX: 0,
     minY: 0,
     maxY: 0,
+    shakeSign: 0,
+    shakeCount: 0,
+    shakeAt: 0,
+    dropDist: 0,
   });
   const seqTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   /** Bridge to the effect's loop: lets event handlers revive a stalled loop.
@@ -135,6 +148,9 @@ export function HeroPortrait() {
     g.heldAt = Date.now();
     g.pvX = 0;
     g.pvY = 0;
+    g.shakeSign = 0;
+    g.shakeCount = 0;
+    g.dropDist = 0;
     g.lastMX = e.clientX;
     g.lastMY = e.clientY;
     g.lastMT = performance.now();
@@ -176,6 +192,23 @@ export function HeroPortrait() {
     g.tX = Math.max(g.minX, Math.min(g.maxX, e.clientX - g.sX));
     g.tY = Math.max(g.minY, Math.min(g.maxY, e.clientY - g.sY));
 
+    // Shake detection: four quick direction reversals and he's had enough —
+    // the worried face arrives without waiting out the long hold.
+    const dx = e.clientX - g.lastMX;
+    if (Math.abs(dx) > 4) {
+      const at = Date.now();
+      if (at - g.shakeAt > 600) g.shakeCount = 0;
+      const sign = dx > 0 ? 1 : -1;
+      if (g.shakeSign !== 0 && sign !== g.shakeSign) {
+        g.shakeCount += 1;
+        g.shakeAt = at;
+      }
+      g.shakeSign = sign;
+      if (g.shakeCount >= 4 && faceRef.current === FACE_SURPRISED) {
+        applyFace(FACE_WORRIED);
+      }
+    }
+
     // Smoothed pointer velocity (px/frame at ~60fps) — seeds the fling.
     const now = performance.now();
     const dt = Math.max(1, now - g.lastMT);
@@ -193,6 +226,8 @@ export function HeroPortrait() {
     g.phase = "spring";
     g.tX = 0;
     g.tY = 0;
+    // Remember how far from home he was let go — a big drop lands hard.
+    g.dropDist = Math.hypot(g.dragX, g.dragY);
     // A fast release flings him: the spring starts with the pointer's
     // velocity and gravity-of-home pulls him back. Clamped so a wild swipe
     // stays a toss, not an exit.
@@ -453,6 +488,22 @@ export function HeroPortrait() {
             g.dragX = 0;
             g.dragY = 0;
             g.phase = "idle";
+            // A long drop earns a squash-and-recover plop on landing.
+            // Decorative motion, so reduced-motion skips it entirely.
+            if (!reduced && g.dropDist > 160 && frameRef.current) {
+              frameRef.current.style.transformOrigin = "50% 100%";
+              frameRef.current.animate(
+                [
+                  { transform: "scaleY(1) scaleX(1)" },
+                  { transform: "scaleY(0.84) scaleX(1.07)", offset: 0.3 },
+                  { transform: "scaleY(1.05) scaleX(0.98)", offset: 0.62 },
+                  { transform: "scaleY(0.97) scaleX(1.01)", offset: 0.82 },
+                  { transform: "scaleY(1) scaleX(1)" },
+                ],
+                { duration: 650, easing: "ease-out" },
+              );
+            }
+            g.dropDist = 0;
             // Landed. Unless a double-click celebration owns the face, hold
             // the shock a beat, flash the relieved grin, then hand the face
             // back to whatever section we're in.
