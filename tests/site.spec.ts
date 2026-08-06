@@ -61,6 +61,45 @@ test.describe("home", () => {
     // Reveal stamps data-inview; if it ever failed, the copy must still read.
     await expect(page.locator("#intro-line")).toBeVisible();
   });
+
+  test("the portrait can be grabbed, reacts, and springs back", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const img = page.locator("#hero-portrait");
+    await expect(img).toHaveAttribute("src", /portrait-1\.webp/);
+    await expect(img).toHaveCSS("cursor", "grab");
+
+    const box = (await img.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+
+    // Grab: he goes wide-eyed and the whole page shows the fist.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await expect(img).toHaveAttribute("src", /portrait-6\.webp/);
+
+    // Drag: the card follows the pointer. Regression guard — this once
+    // silently did nothing because the rAF loop and the handlers lived in
+    // different effect closures.
+    const dragX = () =>
+      page
+        .locator("#hero-card")
+        .evaluate(
+          (el) => new DOMMatrix(getComputedStyle(el).transform).m41,
+        );
+    await page.mouse.move(cx + 120, cy + 60, { steps: 10 });
+    await expect.poll(dragX).toBeGreaterThan(40);
+
+    // Release: springs back to the slot and the face recovers to the grin.
+    await page.mouse.up();
+    await expect(img).toHaveAttribute("src", /portrait-1\.webp/, {
+      timeout: 5000,
+    });
+    await expect
+      .poll(async () => Math.abs(await dragX()), { timeout: 5000 })
+      .toBeLessThan(2);
+  });
 });
 
 test.describe("case studies", () => {

@@ -13,13 +13,41 @@ const FACES = Array.from(
   (_, i) => `/portraits/portrait-${i}.webp`,
 );
 
+/** The big grin — hero default and the post-grab relief flash. */
+const FACE_GRIN = 1;
+/** Wide eyes, open mouth. Worn while being grabbed. */
+const FACE_SURPRISED = 6;
+
+/** Everything the grab interaction mutates, in one place. */
+type GrabState = {
+  grabbing: boolean;
+  /** True from pointerdown until the relief sequence finishes — while set,
+   *  the section observer and the idle wink keep their hands off the face. */
+  active: boolean;
+  phase: "idle" | "held" | "spring";
+  dragX: number;
+  dragY: number;
+  vX: number;
+  vY: number;
+  tX: number;
+  tY: number;
+  sX: number;
+  sY: number;
+};
+
 /**
  * The pixel-art portrait card from the design handoff.
  *
- * Three behaviours, all opt-out under prefers-reduced-motion:
+ * Behaviours, all opt-out under prefers-reduced-motion:
  *  - the face swaps to match whichever `[data-face]` section is most visible
  *  - the card glides down the page on a rAF loop, with a small momentum tilt
  *  - over the work section it collapses to a face-only box parked in the gutter
+ *  - the figure can be grabbed (fine pointers only): he goes wide-eyed, dangles
+ *    with the drag, springs back on release, then flashes a relieved grin
+ *
+ * All grab state lives in refs and the pointer handlers are React props, so
+ * the rAF loop and the handlers can never end up in different effect
+ * closures — which is exactly the bug this replaced.
  */
 export function HeroPortrait() {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -29,11 +57,84 @@ export function HeroPortrait() {
   const plateRef = useRef<HTMLSpanElement>(null);
   const [missing, setMissing] = useState(false);
 
+  const faceRef = useRef(FACE_GRIN);
+  const lastSectionFaceRef = useRef(FACE_GRIN);
+  const grabRef = useRef<GrabState>({
+    grabbing: false,
+    active: false,
+    phase: "idle",
+    dragX: 0,
+    dragY: 0,
+    vX: 0,
+    vY: 0,
+    tX: 0,
+    tY: 0,
+    sX: 0,
+    sY: 0,
+  });
+  const seqTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const applyFace = (i: number) => {
+    faceRef.current = i;
+    if (imgRef.current) imgRef.current.src = FACES[i];
+  };
+
+  // --- grab handlers (React props on the img, state in refs) ---------------
+
+  const beginGrab = (e: React.PointerEvent<HTMLImageElement>) => {
+    if (e.button !== 0) return;
+    // Fine pointers only: touch has no cursor (the gag IS the cursor), and a
+    // figure that swallows scroll on a phone reads as breakage, not fun.
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+
+    const g = grabRef.current;
+    seqTimersRef.current.forEach(clearTimeout);
+    seqTimersRef.current.length = 0;
+    g.grabbing = true;
+    g.active = true;
+    g.phase = "held";
+    g.sX = e.clientX - g.dragX;
+    g.sY = e.clientY - g.dragY;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Synthetic events carry no live pointer id; capture is a nicety
+      // (keeps the drag when the cursor outruns him), not a requirement.
+    }
+    applyFace(FACE_SURPRISED);
+    // He can't bob while he's being held.
+    e.currentTarget.style.animationPlayState = "paused";
+    // Page-wide fist so the cursor doesn't flicker when it outruns him.
+    document.body.style.cursor = "grabbing";
+    document.body.style.userSelect = "none";
+    e.preventDefault();
+  };
+
+  const moveGrab = (e: React.PointerEvent<HTMLImageElement>) => {
+    const g = grabRef.current;
+    if (!g.grabbing) return;
+    // Clamped so he can't be flung out of the viewport and lost.
+    const limX = window.innerWidth * 0.5;
+    const limY = window.innerHeight * 0.5;
+    g.tX = Math.max(-limX, Math.min(limX, e.clientX - g.sX));
+    g.tY = Math.max(-limY, Math.min(limY, e.clientY - g.sY));
+  };
+
+  const endGrab = () => {
+    const g = grabRef.current;
+    if (!g.grabbing) return;
+    g.grabbing = false;
+    g.phase = "spring";
+    g.tX = 0;
+    g.tY = 0;
+    document.body.style.cursor = "";
+    document.body.style.userSelect = "";
+  };
+
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
       .matches;
 
-    let face = 1;
     let lastScroll = 0;
     let miniOn = false;
     let cardY = 0;
@@ -42,11 +143,6 @@ export function HeroPortrait() {
     let ioTarget = 0;
     let raf = 0;
     let scroller: Element | null = null;
-
-    const setFace = (i: number) => {
-      face = i;
-      if (imgRef.current) imgRef.current.src = FACES[i];
-    };
 
     const getY = () => {
       let y = window.scrollY || 0;
@@ -153,7 +249,14 @@ export function HeroPortrait() {
             winner.getAttribute("data-face") ?? "",
             10,
           );
-          if (!Number.isNaN(next) && next !== face) setFace(next);
+          if (!Number.isNaN(next)) {
+            lastSectionFaceRef.current = next;
+            // While a grab (or its relief sequence) owns the face, the
+            // observer only records what the section wants — applied when
+            // the sequence hands the face back.
+            if (!grabRef.current.active && next !== faceRef.current)
+              applyFace(next);
+          }
           ioTarget = Math.max(0, winner.offsetTop - base);
 
           // Deviation from the handoff, which collapses the card only over
@@ -190,10 +293,66 @@ export function HeroPortrait() {
         const ease = reduced ? 1 : 0.085;
         cardY += (target - cardY) * ease;
         if (Math.abs(target - cardY) < 0.4) cardY = target;
-        const tilt = reduced
+        const glideTilt = reduced
           ? 0
           : Math.max(-2.5, Math.min(2.5, (target - cardY) * 0.014));
-        card.style.transform = `translateY(${cardY.toFixed(1)}px) rotate(${tilt.toFixed(2)}deg)`;
+
+        // --- drag physics: same loop, same single writer of transform ------
+        const g = grabRef.current;
+        let dragTilt = 0;
+        if (g.grabbing) {
+          if (reduced) {
+            // Direct manipulation stays allowed under reduced motion, but
+            // 1:1 and level — no chase, no dangle.
+            g.dragX = g.tX;
+            g.dragY = g.tY;
+          } else {
+            g.vX = (g.tX - g.dragX) * 0.35;
+            g.vY = (g.tY - g.dragY) * 0.35;
+            g.dragX += g.vX;
+            g.dragY += g.vY;
+            dragTilt = Math.max(-6, Math.min(6, g.vX * 0.6));
+          }
+        } else if (g.phase === "spring") {
+          if (reduced) {
+            g.dragX = 0;
+            g.dragY = 0;
+            g.vX = 0;
+            g.vY = 0;
+          } else {
+            // Under-damped spring back to the slot — the overshoot is the joke.
+            g.vX += -g.dragX * 0.14;
+            g.vX *= 0.78;
+            g.dragX += g.vX;
+            g.vY += -g.dragY * 0.14;
+            g.vY *= 0.78;
+            g.dragY += g.vY;
+            dragTilt = Math.max(-6, Math.min(6, g.vX * 0.4));
+          }
+          const settled =
+            Math.abs(g.dragX) < 0.5 &&
+            Math.abs(g.dragY) < 0.5 &&
+            Math.abs(g.vX) < 0.2 &&
+            Math.abs(g.vY) < 0.2;
+          if (settled) {
+            g.dragX = 0;
+            g.dragY = 0;
+            g.phase = "idle";
+            // Landed. Hold the shock a beat, flash the relieved grin, then
+            // hand the face back to whatever section we're in.
+            seqTimersRef.current.push(
+              setTimeout(() => applyFace(FACE_GRIN), 400),
+              setTimeout(() => {
+                g.active = false;
+                applyFace(lastSectionFaceRef.current);
+                if (imgRef.current)
+                  imgRef.current.style.animationPlayState = "";
+              }, 1050),
+            );
+          }
+        }
+
+        card.style.transform = `translate(${g.dragX.toFixed(1)}px, ${(cardY + g.dragY).toFixed(1)}px) rotate(${(glideTilt + dragTilt).toFixed(2)}deg)`;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -204,19 +363,30 @@ export function HeroPortrait() {
     let idleBack: ReturnType<typeof setTimeout> | undefined;
     if (!reduced) {
       idle = setInterval(() => {
-        if (face === 6 || Date.now() - lastScroll < 4000) return;
-        const back = face;
-        setFace(back === 2 ? 1 : 2);
-        idleBack = setTimeout(() => setFace(back), 500);
+        if (
+          grabRef.current.active ||
+          faceRef.current === FACE_SURPRISED ||
+          Date.now() - lastScroll < 4000
+        )
+          return;
+        const back = faceRef.current;
+        applyFace(back === 2 ? FACE_GRIN : 2);
+        idleBack = setTimeout(() => applyFace(back), 500);
       }, 6000);
     }
 
+    const timers = seqTimersRef.current;
     return () => {
       window.removeEventListener("scroll", onScroll, { capture: true });
       faceIo?.disconnect();
       cancelAnimationFrame(raf);
       if (idle) clearInterval(idle);
       if (idleBack) clearTimeout(idleBack);
+      timers.forEach(clearTimeout);
+      timers.length = 0;
+      // Never leave the page stuck with a fist cursor after unmount mid-drag.
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
     };
   }, []);
 
@@ -288,19 +458,25 @@ export function HeroPortrait() {
             <img
               ref={imgRef}
               id="hero-portrait"
-              src={FACES[1]}
+              src={FACES[FACE_GRIN]}
               alt="Pixel-art portrait of Eitan Rafael"
+              draggable={false}
+              onDragStart={(e) => e.preventDefault()}
+              onPointerDown={beginGrab}
+              onPointerMove={moveGrab}
+              onPointerUp={endGrab}
+              onPointerCancel={endGrab}
               onError={() => setMissing(true)}
               onLoad={() => {
                 // Preload the remaining faces only once we know the assets
                 // exist, so a missing set doesn't fire six 404s.
                 FACES.forEach((src, i) => {
-                  if (i === 1) return;
+                  if (i === FACE_GRIN) return;
                   const im = new window.Image();
                   im.src = src;
                 });
               }}
-              className="relative h-72 w-auto [image-rendering:pixelated] motion-safe:animate-bob md:h-96"
+              className="relative h-72 w-auto cursor-grab [image-rendering:pixelated] motion-safe:animate-bob md:h-96"
             />
           )}
           <div
