@@ -215,6 +215,50 @@ test.describe("home", () => {
       .toBeGreaterThan(0);
   });
 
+  test("five quick clicks spin the face slot machine", async ({ page }) => {
+    await page.goto("/");
+    const img = page.locator("#hero-portrait");
+    const box = (await img.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+
+    // Record every face the reel shows — polling would race the fast steps.
+    await page.evaluate(() => {
+      const el = document.getElementById("hero-portrait")!;
+      const seen = new Set<string>();
+      const w = window as unknown as { __reelFaces: Set<string> };
+      w.__reelFaces = seen;
+      new MutationObserver(() => {
+        const m = el.getAttribute("src")?.match(/portrait-(\d)/);
+        if (m) seen.add(m[1]);
+      }).observe(el, { attributes: true, attributeFilter: ["src"] });
+    });
+
+    await page.mouse.move(cx, cy);
+    for (let i = 0; i < 5; i++) {
+      await page.mouse.down();
+      await page.mouse.up();
+    }
+
+    // The reel runs ~2.3s and shows every non-grin face at least twice.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              (window as unknown as { __reelFaces: Set<string> }).__reelFaces
+                .size,
+          ),
+        { timeout: 6000, intervals: [200] },
+      )
+      .toBeGreaterThanOrEqual(6);
+
+    // And it pays out on the grin before handing the face back.
+    await expect(img).toHaveAttribute("src", /portrait-1\.webp/, {
+      timeout: 6000,
+    });
+  });
+
   test("double-click earns the wink and OK sign", async ({ page }) => {
     await page.goto("/");
     const img = page.locator("#hero-portrait");

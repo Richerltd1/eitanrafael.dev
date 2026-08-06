@@ -61,6 +61,15 @@ type GrabState = {
   shakeAt: number;
   /** How far from home he was released — a big drop earns a landing bounce. */
   dropDist: number;
+  /** True while a face ceremony (wink, slot machine) owns the face — the
+   *  settle branch must not schedule the grab-relief arc over it. */
+  ceremony: boolean;
+  /** Tap streak for the five-click slot machine. */
+  downCX: number;
+  downCY: number;
+  holdMoved: number;
+  tapCount: number;
+  lastTapAt: number;
 };
 
 /**
@@ -73,7 +82,8 @@ type GrabState = {
  *  - the figure can be grabbed (fine pointers only): he goes wide-eyed, dangles
  *    with the drag, glides back on release, then flashes a relieved grin;
  *    shaking him or holding him too long earns the worried face, a long drop
- *    lands with a squash-bounce, and a double-click gets the wink + OK
+ *    lands with a squash-bounce, a double-click gets the wink + OK, and five
+ *    quick clicks spin the face like a slot reel that pays out on the grin
  *
  * All grab state lives in refs and the pointer handlers are React props, so
  * the rAF loop and the handlers can never end up in different effect
@@ -115,6 +125,12 @@ export function HeroPortrait() {
     shakeCount: 0,
     shakeAt: 0,
     dropDist: 0,
+    ceremony: false,
+    downCX: 0,
+    downCY: 0,
+    holdMoved: 0,
+    tapCount: 0,
+    lastTapAt: 0,
   });
   const seqTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   /** Bridge to the effect's loop: lets event handlers revive a stalled loop.
@@ -151,6 +167,11 @@ export function HeroPortrait() {
     g.shakeSign = 0;
     g.shakeCount = 0;
     g.dropDist = 0;
+    // A new grab always evicts a running ceremony (wink / slot machine).
+    g.ceremony = false;
+    g.downCX = e.clientX;
+    g.downCY = e.clientY;
+    g.holdMoved = 0;
     g.lastMX = e.clientX;
     g.lastMY = e.clientY;
     g.lastMT = performance.now();
@@ -192,6 +213,11 @@ export function HeroPortrait() {
     g.tX = Math.max(g.minX, Math.min(g.maxX, e.clientX - g.sX));
     g.tY = Math.max(g.minY, Math.min(g.maxY, e.clientY - g.sY));
 
+    g.holdMoved = Math.max(
+      g.holdMoved,
+      Math.hypot(e.clientX - g.downCX, e.clientY - g.downCY),
+    );
+
     // Shake detection: four quick direction reversals and he's had enough —
     // the worried face arrives without waiting out the long hold.
     const dx = e.clientX - g.lastMX;
@@ -219,7 +245,65 @@ export function HeroPortrait() {
     g.lastMT = now;
   };
 
-  const endGrab = () => {
+  /** Ends a ceremony: hands the face back and lets the bob resume. */
+  const handBack = (g: GrabState) => {
+    g.ceremony = false;
+    g.active = false;
+    applyFace(lastSectionFaceRef.current);
+    if (imgRef.current) imgRef.current.style.animationPlayState = "";
+  };
+
+  /**
+   * Double-click: a wink and an OK sign. Fires after the second tap's
+   * release, so it overrides the tap's relief sequence.
+   */
+  const celebrate = () => {
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    const g = grabRef.current;
+    if (g.grabbing || g.ceremony) return;
+    seqTimersRef.current.forEach(clearTimeout);
+    seqTimersRef.current.length = 0;
+    g.active = true;
+    g.ceremony = true;
+    applyFace(FACE_WINK);
+    seqTimersRef.current.push(setTimeout(() => handBack(g), 1100));
+  };
+
+  /**
+   * Five quick clicks: the face spins through the whole sprite set like a
+   * decelerating slot reel and lands on the grin.
+   */
+  const slotMachine = () => {
+    const g = grabRef.current;
+    seqTimersRef.current.forEach(clearTimeout);
+    seqTimersRef.current.length = 0;
+    g.active = true;
+    g.ceremony = true;
+
+    // Rapid image cycling is exactly what reduced-motion asks us not to do —
+    // those users get the prize without the spin.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      applyFace(FACE_GRIN);
+      seqTimersRef.current.push(setTimeout(() => handBack(g), 900));
+      return;
+    }
+
+    // Two decelerating laps over every non-grin face, then the payout.
+    const reel = [0, 2, 4, 3, 5, 6, 0, 2, 4, 3, 5, 6];
+    let delay = 0;
+    let step = 70;
+    reel.forEach((face) => {
+      delay += step;
+      step *= 1.18;
+      seqTimersRef.current.push(setTimeout(() => applyFace(face), delay));
+    });
+    seqTimersRef.current.push(
+      setTimeout(() => applyFace(FACE_GRIN), delay + step),
+      setTimeout(() => handBack(g), delay + step + 900),
+    );
+  };
+
+  const endGrab = (e: React.PointerEvent<HTMLImageElement>) => {
     const g = grabRef.current;
     if (!g.grabbing) return;
     g.grabbing = false;
@@ -235,28 +319,24 @@ export function HeroPortrait() {
     g.vY = Math.max(-38, Math.min(38, g.pvY));
     document.body.style.cursor = "";
     document.body.style.userSelect = "";
+
+    // Tap streak: quick, near-motionless releases within 600ms of each other.
+    // Five in a row and the reel spins. A real drag breaks the streak.
+    // The event's own timestamp, not Date.now(): it is the right clock for
+    // input streaks, and it keeps this handler pure in the compiler's eyes.
+    const at = e.timeStamp;
+    if (g.holdMoved < 8) {
+      g.tapCount = at - g.lastTapAt < 600 ? g.tapCount + 1 : 1;
+      g.lastTapAt = at;
+      if (g.tapCount >= 5) {
+        g.tapCount = 0;
+        slotMachine();
+      }
+    } else {
+      g.tapCount = 0;
+    }
   };
 
-  /**
-   * Double-click: a wink and an OK sign. Fires after the second tap's
-   * release, so it overrides the tap's relief sequence.
-   */
-  const celebrate = () => {
-    if (!window.matchMedia("(pointer: fine)").matches) return;
-    const g = grabRef.current;
-    if (g.grabbing) return;
-    seqTimersRef.current.forEach(clearTimeout);
-    seqTimersRef.current.length = 0;
-    g.active = true;
-    applyFace(FACE_WINK);
-    seqTimersRef.current.push(
-      setTimeout(() => {
-        g.active = false;
-        applyFace(lastSectionFaceRef.current);
-        if (imgRef.current) imgRef.current.style.animationPlayState = "";
-      }, 1100),
-    );
-  };
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -504,10 +584,10 @@ export function HeroPortrait() {
               );
             }
             g.dropDist = 0;
-            // Landed. Unless a double-click celebration owns the face, hold
-            // the shock a beat, flash the relieved grin, then hand the face
-            // back to whatever section we're in.
-            if (g.active && faceRef.current !== FACE_WINK) {
+            // Landed. Unless a ceremony (wink, slot machine) owns the face,
+            // hold the shock a beat, flash the relieved grin, then hand the
+            // face back to whatever section we're in.
+            if (g.active && !g.ceremony) {
               seqTimersRef.current.push(
                 setTimeout(() => applyFace(FACE_GRIN), 400),
                 setTimeout(() => {
