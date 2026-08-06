@@ -5,7 +5,8 @@ import { Reveal } from "@/components/reveal";
 import { projects } from "@/lib/projects";
 
 const EMAIL = "eitan.rafael14@gmail.com";
-const LINKEDIN = "https://linkedin.com/in/eitan-rafael-86010738a";
+const LINKEDIN = "https://linkedin.com/in/eitanrafaelo";
+const GITHUB = "https://github.com/Richerltd1/eitanrafael.dev";
 
 /** Scroll-reveal classes from the handoff. Content stays visible without JS. */
 const REVEAL =
@@ -467,6 +468,14 @@ export default function Home() {
                   className="font-mono text-sm text-subtle underline decoration-ink-600 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
                 >
                   LinkedIn ↗
+                </a>
+                <a
+                  href={GITHUB}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ml-6 font-mono text-sm text-subtle underline decoration-ink-600 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
+                >
+                  GitHub ↗
                 </a>
               </div>
             </div>
