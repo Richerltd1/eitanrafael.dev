@@ -277,7 +277,18 @@ export function HeroPortrait() {
     }
 
     const main = document.getElementById("main");
+    let lastTickAt = 0;
     const tick = () => {
+      lastTickAt = performance.now();
+      try {
+        tickBody();
+      } catch {
+        // A transient error must not kill the loop — the re-registration
+        // below is what keeps the card alive.
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    const tickBody = () => {
       const y = getY();
       if (y !== lastY) {
         lastY = y;
@@ -354,9 +365,23 @@ export function HeroPortrait() {
 
         card.style.transform = `translate(${g.dragX.toFixed(1)}px, ${(cardY + g.dragY).toFixed(1)}px) rotate(${(glideTilt + dragTilt).toFixed(2)}deg)`;
       }
-      raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
+
+    // Watchdog. Measured on the deployed site: an rAF registered during
+    // prod hydration in some embedded/Chromium contexts is silently dropped —
+    // never fired, never cancelled — and a loop that only re-registers from
+    // inside its own callback then stays dead forever (grab, glide and spring
+    // all dead, no error anywhere). Re-seeding when no frame has ticked
+    // recently turns that failure into a sub-second hiccup. It also revives
+    // the loop after long tab-hidden periods, where rAF is legitimately
+    // suspended.
+    const watchdog = setInterval(() => {
+      if (performance.now() - lastTickAt > 400) {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(tick);
+      }
+    }, 500);
 
     // A quick wink when the page has been still for a while.
     let idle: ReturnType<typeof setInterval> | undefined;
@@ -377,6 +402,7 @@ export function HeroPortrait() {
 
     const timers = seqTimersRef.current;
     return () => {
+      clearInterval(watchdog);
       window.removeEventListener("scroll", onScroll, { capture: true });
       faceIo?.disconnect();
       cancelAnimationFrame(raf);
