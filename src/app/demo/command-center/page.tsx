@@ -452,8 +452,9 @@ export default function CommandCenterDemo() {
             <p className="max-w-2xl font-mono text-xs leading-relaxed text-faint">
               No platform declares these relationships. Each edge is inferred
               from what an automation reads and writes, so selecting a node
-              shows the chain that fails with it — and every edge records how it
-              was derived.
+              shows the chain that fails with it. Inference can be wrong, so
+              every edge carries its evidence and can be marked incorrect —
+              which removes it from every impact chain above it.
             </p>
             <DependencyMap />
           </TabsContent>

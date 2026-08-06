@@ -118,25 +118,31 @@ export type GraphEdge = {
   id: string;
   source: string;
   target: string;
-  /** How this edge was inferred, shown because inference can be wrong. */
+  /** Short derivation kind, shown on the edge itself. */
   derivedFrom: string;
+  /** The actual evidence, shown in the detail panel. Inference can be wrong,
+   *  so the tool has to be able to justify every edge it drew. */
+  evidence: string;
+  /** True when the edge was guessed from a shared key rather than read from an
+   *  explicit reference — the class most likely to be wrong. */
+  weak?: boolean;
 };
 
 export const graphEdges: GraphEdge[] = [
-  { id: "e1", source: "src-meta", target: "mk-router", derivedFrom: "webhook binding" },
-  { id: "e2", source: "src-wa", target: "mk-dispatch", derivedFrom: "webhook binding" },
-  { id: "e3", source: "src-form", target: "mk-quest", derivedFrom: "webhook binding" },
-  { id: "e4", source: "mk-router", target: "n8n-enrich", derivedFrom: "HTTP module target" },
-  { id: "e5", source: "mk-dispatch", target: "n8n-enrich", derivedFrom: "HTTP module target" },
-  { id: "e6", source: "mk-quest", target: "fb-map", derivedFrom: "field write: pcfsuccessmap" },
-  { id: "e7", source: "mk-quest", target: "n8n-recon", derivedFrom: "shared record key" },
-  { id: "e8", source: "n8n-enrich", target: "fb-lead", derivedFrom: "field write: 6 fields" },
-  { id: "e9", source: "n8n-enrich", target: "fb-deal", derivedFrom: "field write: 2 fields" },
-  { id: "e10", source: "n8n-recon", target: "fb-map", derivedFrom: "field read + write" },
-  { id: "e11", source: "fb-lead", target: "out-tmpl", derivedFrom: "status trigger" },
-  { id: "e12", source: "fb-lead", target: "out-rep", derivedFrom: "status trigger" },
-  { id: "e13", source: "fb-deal", target: "out-rep", derivedFrom: "stage trigger" },
-  { id: "e14", source: "fb-map", target: "out-rep", derivedFrom: "field read" },
+  { id: "e1", source: "src-meta", target: "mk-router", derivedFrom: "webhook binding", evidence: "Scenario 3155605 module [1] is a custom webhook whose URL is registered as the Meta Lead Ads callback." },
+  { id: "e2", source: "src-wa", target: "mk-dispatch", derivedFrom: "webhook binding", evidence: "Scenario 3901466 module [1] listens on the WhatsApp inbound webhook." },
+  { id: "e3", source: "src-form", target: "mk-quest", derivedFrom: "webhook binding", evidence: "Scenario 5299550 module [1] is bound to the questionnaire form webhook." },
+  { id: "e4", source: "mk-router", target: "n8n-enrich", derivedFrom: "HTTP module target", evidence: "Module [14] issues POST to the n8n-014 production webhook URL." },
+  { id: "e5", source: "mk-dispatch", target: "n8n-enrich", derivedFrom: "HTTP module target", evidence: "Module [22] issues POST to the same n8n-014 webhook URL." },
+  { id: "e6", source: "mk-quest", target: "fb-map", derivedFrom: "field write", evidence: "Module [163] writes Fireberry field pcfsuccessmap on object 1." },
+  { id: "e7", source: "mk-quest", target: "n8n-recon", derivedFrom: "shared record key", evidence: "Both touch Fireberry object 1 keyed on accountid. Neither references the other — this edge is inferred from the shared key alone.", weak: true },
+  { id: "e8", source: "n8n-enrich", target: "fb-lead", derivedFrom: "field write", evidence: "Node 'Update lead' writes 6 fields on Fireberry object 1." },
+  { id: "e9", source: "n8n-enrich", target: "fb-deal", derivedFrom: "field write", evidence: "Node 'Update deal' writes 2 fields on object 1011." },
+  { id: "e10", source: "n8n-recon", target: "fb-map", derivedFrom: "field read + write", evidence: "Reads then rewrites pcfsuccessmap during nightly reconciliation." },
+  { id: "e11", source: "fb-lead", target: "out-tmpl", derivedFrom: "status trigger", evidence: "Fireberry automation fires on statuscode change and calls n8n-033." },
+  { id: "e12", source: "fb-lead", target: "out-rep", derivedFrom: "status trigger", evidence: "Fireberry automation fires on statuscode change and assigns a record owner." },
+  { id: "e13", source: "fb-deal", target: "out-rep", derivedFrom: "stage trigger", evidence: "Deal stage change triggers owner reassignment on object 1011." },
+  { id: "e14", source: "fb-map", target: "out-rep", derivedFrom: "field read", evidence: "Rep assignment reads pcfsuccessmap to choose a track owner.", weak: true },
 ];
 
 // --- Operating metrics ------------------------------------------------------
@@ -178,13 +184,23 @@ export const worstOffenders = [...automations]
   .sort((a, b) => b.errors24h - a.errors24h)
   .slice(0, 5);
 
-/** Everything reachable downstream of a node, for impact highlighting. */
-export function downstreamOf(nodeId: string): Set<string> {
+/**
+ * Everything reachable downstream of a node, for impact highlighting.
+ *
+ * `ignoredEdges` are edges a human has marked incorrect. They are excluded
+ * from the traversal, which is the point of the correction: a wrong edge would
+ * otherwise keep inflating the blast radius of every incident above it.
+ */
+export function downstreamOf(
+  nodeId: string,
+  ignoredEdges: ReadonlySet<string> = new Set(),
+): Set<string> {
   const reached = new Set<string>();
   const queue = [nodeId];
   while (queue.length) {
     const current = queue.shift()!;
     for (const edge of graphEdges) {
+      if (ignoredEdges.has(edge.id)) continue;
       if (edge.source === current && !reached.has(edge.target)) {
         reached.add(edge.target);
         queue.push(edge.target);

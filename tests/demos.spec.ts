@@ -48,6 +48,49 @@ test.describe("command-center demo", () => {
     await expect(page.locator(".react-flow__node").first()).toBeVisible();
     expect(await page.locator(".react-flow__node").count()).toBeGreaterThan(5);
   });
+
+  test("an inferred edge shows its evidence and can be marked incorrect", async ({
+    page,
+  }) => {
+    await page.getByRole("tab", { name: "Dependencies" }).click();
+
+    const node = page
+      .locator(".react-flow__node")
+      .filter({ hasText: "Lead Router" });
+    await node.click();
+
+    const panel = page.getByRole("complementary", {
+      name: "Dependency detail",
+    });
+    await expect(panel).toContainText("Impact chain");
+
+    const radius = async () =>
+      Number(
+        (await panel.innerText()).match(/If this fails,\s*(\d+)/)?.[1] ?? "-1",
+      );
+    const before = await radius();
+    expect(before).toBeGreaterThan(0);
+
+    // Reach the edge through the node's outgoing list — this is the route a
+    // keyboard user takes, since graph edges are not tabbable.
+    await panel.locator("li button").first().click();
+    await expect(panel).toContainText("Inferred edge");
+    // The evidence, not just the derivation kind.
+    await expect(panel).toContainText(/Module \[\d+\]/);
+
+    await panel.getByRole("button", { name: /mark incorrect/i }).click();
+    await expect(panel).toContainText("excluded from impact chains");
+
+    // The correction has to change the answer, not just the styling.
+    await node.click();
+    await expect.poll(radius).toBeLessThan(before);
+
+    // And it must be reversible.
+    await panel.locator("li button").first().click();
+    await panel.getByRole("button", { name: /^undo$/i }).click();
+    await node.click();
+    await expect.poll(radius).toBe(before);
+  });
 });
 
 test.describe("agents-hub demo", () => {
