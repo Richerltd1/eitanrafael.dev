@@ -4,7 +4,7 @@ import { HeroPortrait } from "@/components/hero-portrait";
 import { Reveal } from "@/components/reveal";
 import { projects } from "@/lib/projects";
 
-const EMAIL = "eitan.rafael14@gmail.com";
+const EMAIL = "ethedoss@gmail.com";
 const LINKEDIN = "https://linkedin.com/in/eitanrafaelo";
 const GITHUB = "https://github.com/Richerltd1/eitanrafael.dev";
 
