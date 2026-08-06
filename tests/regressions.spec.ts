@@ -61,6 +61,49 @@ test.describe("regressions", () => {
     });
   }
 
+  test("text tokens meet WCAG AA on every surface they are used on", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // The handoff quoted faint at 4.6:1, which held against the page
+    // background but not against cards, where most of those labels live.
+    const failures = await page.evaluate(() => {
+      const hex = (h: string) => {
+        const n = parseInt(h.slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      };
+      const lin = (c: number) => {
+        c /= 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      };
+      const lum = ([r, g, b]: number[]) =>
+        0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      const ratio = (a: string, b: string) => {
+        const l1 = lum(hex(a));
+        const l2 = lum(hex(b));
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
+
+      const read = (name: string) =>
+        getComputedStyle(document.documentElement)
+          .getPropertyValue(name)
+          .trim();
+
+      const surfaces = ["--color-ink-950", "--color-ink-900", "--color-ink-800"];
+      const texts = ["--color-fg", "--color-subtle", "--color-faint"];
+      const bad: string[] = [];
+      for (const s of surfaces)
+        for (const t of texts) {
+          const r = ratio(read(t), read(s));
+          if (r < 4.5) bad.push(`${t} on ${s} = ${r.toFixed(2)}`);
+        }
+      return bad;
+    });
+
+    expect(failures).toEqual([]);
+  });
+
   for (const slug of ["command-center", "agents-hub", "richertask"]) {
     test(`${slug}: demo declares synthetic data`, async ({ page }) => {
       await page.goto(`/demo/${slug}`);

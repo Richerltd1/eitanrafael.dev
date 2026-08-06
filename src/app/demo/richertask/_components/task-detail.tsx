@@ -210,7 +210,9 @@ export function TaskDetail({
             onChange={(e) => setDraft(e.target.value)}
             rows={2}
             placeholder="הוסף הערה למשימה..."
-            className="mt-1.5 w-full resize-none rounded-lg border border-input bg-input/30 px-3 py-2 text-[12.5px] outline-none placeholder:text-muted-foreground focus-visible:border-ring"
+            /* A 1px border change is too weak a focus indicator on its own;
+               add a ring so the field is unmistakably focused. */
+            className="mt-1.5 w-full resize-none rounded-lg border border-input bg-input/30 px-3 py-2 text-[12.5px] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-brand/50"
           />
           <div className="mt-1.5 flex items-center gap-2">
             <Button size="xs" onClick={submit} disabled={draft.trim() === ""}>

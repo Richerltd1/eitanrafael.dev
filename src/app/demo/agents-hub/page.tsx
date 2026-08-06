@@ -21,6 +21,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import {
   agents as seedAgents,
   dailyVolume,
@@ -64,6 +65,7 @@ export default function AgentsHubDemo() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [threadId, setThreadId] = useState("t-1");
   const [revealed, setRevealed] = useState<number | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
 
   const visibleThreads = useMemo(
     () =>
@@ -282,15 +284,20 @@ export default function AgentsHubDemo() {
                       {thread.waNumber}
                     </p>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="mr-auto h-7 gap-1.5 px-2.5 font-mono text-[10px]"
-                    onClick={() => setRevealed(0)}
-                  >
-                    <Play className="size-3" />
-                    הצג שלב-שלב
-                  </Button>
+                  {/* Timed playback is motion for its own sake, so it is not
+                      offered at all when reduced motion is requested — the
+                      full transcript is already on screen. */}
+                  {!reducedMotion && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mr-auto h-7 gap-1.5 px-2.5 font-mono text-[10px]"
+                      onClick={() => setRevealed(0)}
+                    >
+                      <Play className="size-3" />
+                      הצג שלב-שלב
+                    </Button>
+                  )}
                 </div>
 
                 <div className="flex-1 space-y-3 overflow-auto p-4">

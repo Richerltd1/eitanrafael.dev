@@ -45,6 +45,7 @@ export default function RicherTaskLayout({
   return (
     <div
       dir="rtl"
+      lang="he"
       className="font-hebrew flex min-h-screen bg-background text-right text-foreground"
     >
       <aside className="hidden w-56 shrink-0 flex-col border-l border-border bg-card/40 lg:flex">

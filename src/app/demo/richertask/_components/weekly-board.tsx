@@ -293,10 +293,12 @@ export function WeeklyBoard({
                         }
                       }}
                       className={cn(
-                        // Inset ring rather than the global offset outline: on
-                        // a full-width row an offset outline gets clipped by
-                        // the section's overflow-hidden.
-                        "flex items-stretch outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset",
+                        // No outline-none here: it killed the global
+                        // :focus-visible outline and the ring utilities that
+                        // were meant to replace it never rendered, leaving the
+                        // card with no focus indicator at all. Negative offset
+                        // keeps the outline inside the section's overflow clip.
+                        "flex items-stretch focus-visible:-outline-offset-2",
                         draggable && "cursor-grab active:cursor-grabbing",
                         isDragging &&
                           "opacity-90 shadow-lg motion-safe:rotate-[4deg]",

@@ -221,6 +221,34 @@ test.describe("richertask demo", () => {
     await expect.poll(() => dayOf(page, title)).not.toBe(twice);
   });
 
+  test("a focused task card shows a visible focus indicator", async ({
+    page,
+  }) => {
+    const card = page.locator('[draggable="true"]').first();
+
+    // :focus-visible needs keyboard-driven focus, so park focus then arrive
+    // back on the card with real key presses.
+    await card.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+
+    const indicator = await card.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return {
+        focusVisible: el.matches(":focus-visible"),
+        width: parseFloat(cs.outlineWidth),
+        style: cs.outlineStyle,
+      };
+    });
+
+    // Regression: outline-none once removed the global focus ring here, and
+    // the ring utilities meant to replace it never rendered — leaving a
+    // keyboard user unable to see which card was selected.
+    expect(indicator.focusVisible).toBe(true);
+    expect(indicator.style).not.toBe("none");
+    expect(indicator.width).toBeGreaterThan(0);
+  });
+
   test("moving a task announces it for screen readers", async ({ page }) => {
     const live = page.locator('[aria-live="polite"]');
     await expect(live).toBeAttached();

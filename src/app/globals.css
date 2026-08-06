@@ -37,7 +37,12 @@
      light grey. Ours is `subtle` instead; the value is the handoff's. */
   --color-fg: #e8eaee; /* primary — 16.6:1 */
   --color-subtle: #a4a9b2; /* secondary — 7.4:1 */
-  --color-faint: #737a86; /* tertiary/mono labels — 4.6:1, ≥12px only */
+  /* The handoff specifies #737A86, quoting 4.6:1 — true against ink-950, but
+     these labels mostly sit on cards. Measured there it was 4.27:1 on ink-900
+     and 3.96:1 on ink-800, both below AA. #808896 is the smallest lightening
+     that clears 4.5:1 on all three surfaces (4.79 worst case) while keeping a
+     clear step down from `subtle`. */
+  --color-faint: #808896; /* tertiary/mono labels — 4.79:1 worst case */
 
   /* Decorative accent — lime-chartreuse. Interactive emphasis, links,
      kickers, primary CTA. NEVER used for status.

@@ -13,6 +13,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { X } from "lucide-react";
+import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import {
   downstreamOf,
   graphEdges,
@@ -112,6 +113,7 @@ export function DependencyMap() {
   const [hovered, setHovered] = useState<string | null>(null);
   /** Edges a human has marked incorrect. */
   const [disputed, setDisputed] = useState<ReadonlySet<string>>(new Set());
+  const reducedMotion = usePrefersReducedMotion();
 
   const downstream = useMemo(
     () => (selected ? downstreamOf(selected, disputed) : new Set<string>()),
@@ -189,7 +191,10 @@ export function DependencyMap() {
           id: e.id,
           source: e.source,
           target: e.target,
-          animated: inChain,
+          // The marching-dash animation loops forever, so it has to yield to
+          // the reduced-motion preference. The chain stays readable through
+          // colour and stroke weight without it.
+          animated: inChain && !reducedMotion,
           label: isDisputed
             ? `▲ ${e.derivedFrom}`
             : inChain || touched || isPicked
@@ -212,7 +217,7 @@ export function DependencyMap() {
           },
         };
       }),
-    [selected, downstream, hovered, disputed, selectedEdge],
+    [selected, downstream, hovered, disputed, selectedEdge, reducedMotion],
   );
 
   const selectedNode = graphNodes.find((n) => n.id === selected);
