@@ -94,11 +94,89 @@ test.describe("home", () => {
     // Release: springs back to the slot and the face recovers to the grin.
     await page.mouse.up();
     await expect(img).toHaveAttribute("src", /portrait-1\.webp/, {
-      timeout: 5000,
+      timeout: 6000,
     });
     await expect
-      .poll(async () => Math.abs(await dragX()), { timeout: 5000 })
+      .poll(async () => Math.abs(await dragX()), { timeout: 6000 })
       .toBeLessThan(2);
+  });
+
+  test("he can be dragged all the way to the left edge", async ({ page }) => {
+    await page.goto("/");
+    const img = page.locator("#hero-portrait");
+    const box = (await img.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+
+    // Regression: the offset was clamped to ±half a viewport, and since he
+    // rests on the right he could never reach the left side of the page.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(20, cy, { steps: 12 });
+
+    await expect
+      .poll(async () => (await img.boundingBox())!.x, { timeout: 3000 })
+      .toBeLessThan(120);
+
+    await page.mouse.up();
+  });
+
+  test("release glides him home instead of teleporting", async ({ page }) => {
+    await page.goto("/");
+    const img = page.locator("#hero-portrait");
+    const box = (await img.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    const dragX = () =>
+      page
+        .locator("#hero-card")
+        .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx - 240, cy, { steps: 10 });
+    await expect.poll(dragX).toBeLessThan(-120);
+
+    await page.mouse.up();
+    // Shortly after release he must still be visibly away from home —
+    // a teleport would already read ~0 here.
+    await page.waitForTimeout(250);
+    expect(Math.abs(await dragX())).toBeGreaterThan(30);
+    // …and he still settles home eventually.
+    await expect
+      .poll(async () => Math.abs(await dragX()), { timeout: 6000 })
+      .toBeLessThan(2);
+  });
+
+  test("holding him too long makes him worried", async ({ page }) => {
+    await page.goto("/");
+    const img = page.locator("#hero-portrait");
+    const box = (await img.boundingBox())!;
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(img).toHaveAttribute("src", /portrait-6\.webp/);
+
+    // After 3s of being held he switches to the worried face.
+    await expect(img).toHaveAttribute("src", /portrait-3\.webp/, {
+      timeout: 4500,
+    });
+    await page.mouse.up();
+  });
+
+  test("double-click earns the wink and OK sign", async ({ page }) => {
+    await page.goto("/");
+    const img = page.locator("#hero-portrait");
+    const box = (await img.boundingBox())!;
+
+    await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(img).toHaveAttribute("src", /portrait-4\.webp/, {
+      timeout: 2000,
+    });
+    // And he hands the face back afterwards.
+    await expect(img).toHaveAttribute("src", /portrait-1\.webp/, {
+      timeout: 4000,
+    });
   });
 });
 

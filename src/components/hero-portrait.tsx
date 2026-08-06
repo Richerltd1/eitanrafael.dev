@@ -15,8 +15,15 @@ const FACES = Array.from(
 
 /** The big grin — hero default and the post-grab relief flash. */
 const FACE_GRIN = 1;
+/** Hand on chin, concerned brows. Worn when a grab goes on too long. */
+const FACE_WORRIED = 3;
+/** Wink + OK sign. The double-click acknowledgement. */
+const FACE_WINK = 4;
 /** Wide eyes, open mouth. Worn while being grabbed. */
 const FACE_SURPRISED = 6;
+
+/** Holding him longer than this earns the worried face. */
+const LONG_HOLD_MS = 3000;
 
 /** Everything the grab interaction mutates, in one place. */
 type GrabState = {
@@ -33,6 +40,20 @@ type GrabState = {
   tY: number;
   sX: number;
   sY: number;
+  /** When the current hold started, for the long-hold reaction. */
+  heldAt: number;
+  /** Smoothed pointer velocity, seeds the fling on release. */
+  pvX: number;
+  pvY: number;
+  lastMX: number;
+  lastMY: number;
+  lastMT: number;
+  /** Drag bounds derived from the card's rest position, so he can reach
+   *  every viewport edge no matter where he lives on the page. */
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
 };
 
 /**
@@ -71,8 +92,23 @@ export function HeroPortrait() {
     tY: 0,
     sX: 0,
     sY: 0,
+    heldAt: 0,
+    pvX: 0,
+    pvY: 0,
+    lastMX: 0,
+    lastMY: 0,
+    lastMT: 0,
+    minX: 0,
+    maxX: 0,
+    minY: 0,
+    maxY: 0,
   });
   const seqTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** Bridge to the effect's loop: lets event handlers revive a stalled loop.
+   *  Some embedded browsers freeze timers and rAF callbacks that were
+   *  scheduled during hydration (they never fire, ever) while anything
+   *  scheduled later runs fine — so every real user interaction re-seeds. */
+  const loopCtlRef = useRef<{ ensure: () => void } | null>(null);
 
   const applyFace = (i: number) => {
     faceRef.current = i;
@@ -87,6 +123,7 @@ export function HeroPortrait() {
     // figure that swallows scroll on a phone reads as breakage, not fun.
     if (!window.matchMedia("(pointer: fine)").matches) return;
 
+    loopCtlRef.current?.ensure();
     const g = grabRef.current;
     seqTimersRef.current.forEach(clearTimeout);
     seqTimersRef.current.length = 0;
@@ -95,6 +132,27 @@ export function HeroPortrait() {
     g.phase = "held";
     g.sX = e.clientX - g.dragX;
     g.sY = e.clientY - g.dragY;
+    g.heldAt = Date.now();
+    g.pvX = 0;
+    g.pvY = 0;
+    g.lastMX = e.clientX;
+    g.lastMY = e.clientY;
+    g.lastMT = performance.now();
+
+    // Bounds from the card's REST position (current rect minus current drag),
+    // not a fixed offset cap. The old ±half-viewport clamp meant the card —
+    // which rests on the right — could never reach the left edge.
+    const card = cardRef.current;
+    if (card) {
+      const rect = card.getBoundingClientRect();
+      const restLeft = rect.left - g.dragX;
+      const restTop = rect.top - g.dragY;
+      const pad = 8;
+      g.minX = -(restLeft + rect.width) + pad + 40; // keep a 40px sliver visible
+      g.maxX = window.innerWidth - restLeft - pad - 40;
+      g.minY = -(restTop + rect.height) + pad + 40;
+      g.maxY = window.innerHeight - restTop - pad - 40;
+    }
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -113,11 +171,19 @@ export function HeroPortrait() {
   const moveGrab = (e: React.PointerEvent<HTMLImageElement>) => {
     const g = grabRef.current;
     if (!g.grabbing) return;
-    // Clamped so he can't be flung out of the viewport and lost.
-    const limX = window.innerWidth * 0.5;
-    const limY = window.innerHeight * 0.5;
-    g.tX = Math.max(-limX, Math.min(limX, e.clientX - g.sX));
-    g.tY = Math.max(-limY, Math.min(limY, e.clientY - g.sY));
+    // Clamped to the viewport (minus a visible sliver) so he can reach every
+    // edge but can't be lost off-screen.
+    g.tX = Math.max(g.minX, Math.min(g.maxX, e.clientX - g.sX));
+    g.tY = Math.max(g.minY, Math.min(g.maxY, e.clientY - g.sY));
+
+    // Smoothed pointer velocity (px/frame at ~60fps) — seeds the fling.
+    const now = performance.now();
+    const dt = Math.max(1, now - g.lastMT);
+    g.pvX = g.pvX * 0.8 + ((e.clientX - g.lastMX) / dt) * 16.7 * 0.2;
+    g.pvY = g.pvY * 0.8 + ((e.clientY - g.lastMY) / dt) * 16.7 * 0.2;
+    g.lastMX = e.clientX;
+    g.lastMY = e.clientY;
+    g.lastMT = now;
   };
 
   const endGrab = () => {
@@ -127,8 +193,34 @@ export function HeroPortrait() {
     g.phase = "spring";
     g.tX = 0;
     g.tY = 0;
+    // A fast release flings him: the spring starts with the pointer's
+    // velocity and gravity-of-home pulls him back. Clamped so a wild swipe
+    // stays a toss, not an exit.
+    g.vX = Math.max(-38, Math.min(38, g.pvX));
+    g.vY = Math.max(-38, Math.min(38, g.pvY));
     document.body.style.cursor = "";
     document.body.style.userSelect = "";
+  };
+
+  /**
+   * Double-click: a wink and an OK sign. Fires after the second tap's
+   * release, so it overrides the tap's relief sequence.
+   */
+  const celebrate = () => {
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    const g = grabRef.current;
+    if (g.grabbing) return;
+    seqTimersRef.current.forEach(clearTimeout);
+    seqTimersRef.current.length = 0;
+    g.active = true;
+    applyFace(FACE_WINK);
+    seqTimersRef.current.push(
+      setTimeout(() => {
+        g.active = false;
+        applyFace(lastSectionFaceRef.current);
+        if (imgRef.current) imgRef.current.style.animationPlayState = "";
+      }, 1100),
+    );
   };
 
   useEffect(() => {
@@ -154,6 +246,7 @@ export function HeroPortrait() {
 
     const onScroll = (event: Event) => {
       lastScroll = Date.now();
+      loopCtlRef.current?.ensure();
       const target = event.target as Element | null;
       // Remember the real scroll container when the page is scrolled by a parent.
       if (target && "scrollTop" in target && target.scrollTop > 0) {
@@ -324,6 +417,13 @@ export function HeroPortrait() {
             g.dragY += g.vY;
             dragTilt = Math.max(-6, Math.min(6, g.vX * 0.6));
           }
+          // Held too long and he starts wondering about you.
+          if (
+            Date.now() - g.heldAt > LONG_HOLD_MS &&
+            faceRef.current === FACE_SURPRISED
+          ) {
+            applyFace(FACE_WORRIED);
+          }
         } else if (g.phase === "spring") {
           if (reduced) {
             g.dragX = 0;
@@ -331,35 +431,42 @@ export function HeroPortrait() {
             g.vX = 0;
             g.vY = 0;
           } else {
-            // Under-damped spring back to the slot — the overshoot is the joke.
-            g.vX += -g.dragX * 0.14;
-            g.vX *= 0.78;
+            // Not a spring: a spring's return time is amplitude-independent
+            // (k=0.035 crosses home in ~140ms from ANY distance — reads as a
+            // teleport). Instead: release momentum decays while a steady
+            // 5%/frame pull glides him home in ~1.5s, visibly slower from
+            // farther away — which is what "slowly returns" means.
+            g.vX *= 0.86;
             g.dragX += g.vX;
-            g.vY += -g.dragY * 0.14;
-            g.vY *= 0.78;
+            g.dragX -= g.dragX * 0.05;
+            g.vY *= 0.86;
             g.dragY += g.vY;
+            g.dragY -= g.dragY * 0.05;
             dragTilt = Math.max(-6, Math.min(6, g.vX * 0.4));
           }
           const settled =
             Math.abs(g.dragX) < 0.5 &&
             Math.abs(g.dragY) < 0.5 &&
-            Math.abs(g.vX) < 0.2 &&
-            Math.abs(g.vY) < 0.2;
+            Math.abs(g.vX) < 0.15 &&
+            Math.abs(g.vY) < 0.15;
           if (settled) {
             g.dragX = 0;
             g.dragY = 0;
             g.phase = "idle";
-            // Landed. Hold the shock a beat, flash the relieved grin, then
-            // hand the face back to whatever section we're in.
-            seqTimersRef.current.push(
-              setTimeout(() => applyFace(FACE_GRIN), 400),
-              setTimeout(() => {
-                g.active = false;
-                applyFace(lastSectionFaceRef.current);
-                if (imgRef.current)
-                  imgRef.current.style.animationPlayState = "";
-              }, 1050),
-            );
+            // Landed. Unless a double-click celebration owns the face, hold
+            // the shock a beat, flash the relieved grin, then hand the face
+            // back to whatever section we're in.
+            if (g.active && faceRef.current !== FACE_WINK) {
+              seqTimersRef.current.push(
+                setTimeout(() => applyFace(FACE_GRIN), 400),
+                setTimeout(() => {
+                  g.active = false;
+                  applyFace(lastSectionFaceRef.current);
+                  if (imgRef.current)
+                    imgRef.current.style.animationPlayState = "";
+                }, 1050),
+              );
+            }
           }
         }
 
@@ -367,6 +474,17 @@ export function HeroPortrait() {
       }
     };
     raf = requestAnimationFrame(tick);
+
+    // Handlers and the scroll listener can revive a stalled loop; interaction
+    // is the one signal these frozen-at-hydration environments cannot freeze.
+    loopCtlRef.current = {
+      ensure: () => {
+        if (performance.now() - lastTickAt > 200) {
+          cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(tick);
+        }
+      },
+    };
 
     // Watchdog. Measured on the deployed site: an rAF registered during
     // prod hydration in some embedded/Chromium contexts is silently dropped —
@@ -492,6 +610,7 @@ export function HeroPortrait() {
               onPointerMove={moveGrab}
               onPointerUp={endGrab}
               onPointerCancel={endGrab}
+              onDoubleClick={celebrate}
               onError={() => setMissing(true)}
               onLoad={() => {
                 // Preload the remaining faces only once we know the assets
