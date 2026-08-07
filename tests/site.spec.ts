@@ -58,7 +58,6 @@ test.describe("home", () => {
     page,
   }) => {
     await page.goto("/");
-    // Reveal stamps data-inview; if it ever failed, the copy must still read.
     await expect(page.locator("#intro-line")).toBeVisible();
   });
 
@@ -272,6 +271,67 @@ test.describe("home", () => {
     await expect(img).toHaveAttribute("src", /portrait-1\.webp/, {
       timeout: 4000,
     });
+  });
+});
+
+test.describe("no JavaScript at all", () => {
+  // Recruiters open this site in WhatsApp/LinkedIn in-app webviews — an
+  // environment class where hydration work has been observed to freeze
+  // silently. The site's contract (ADR 0003): JS failure may cost the
+  // animations, but it must NEVER cost the content. This suite is the
+  // canonical proof: everything must be visible with scripting disabled.
+  test.use({ javaScriptEnabled: false });
+
+  test("the whole home page renders without JS", async ({ page }) => {
+    await page.goto("/");
+
+    for (const text of [
+      "Systems I built and run",
+      "Automations Command Center",
+      "Currently",
+      "What I work with",
+      "Get in touch",
+    ]) {
+      const el = page.getByText(text, { exact: false }).first();
+      await expect(el).toBeVisible();
+      // Visible AND actually opaque — opacity-0 elements pass toBeVisible.
+      expect(
+        await el.evaluate((node) => {
+          let n: Element | null = node;
+          while (n) {
+            if (parseFloat(getComputedStyle(n).opacity) === 0) return 0;
+            n = n.parentElement;
+          }
+          return 1;
+        }),
+      ).toBe(1);
+    }
+  });
+
+  test("a case study's full narrative renders without JS", async ({
+    page,
+  }) => {
+    await page.goto("/work/command-center");
+
+    for (const heading of [
+      "The problem",
+      "What I built",
+      "The hard part",
+      "Outcome",
+    ]) {
+      const el = page.getByText(heading, { exact: true });
+      await expect(el).toBeVisible();
+      expect(
+        await el.evaluate((node) => {
+          let n: Element | null = node;
+          while (n) {
+            if (parseFloat(getComputedStyle(n).opacity) === 0) return 0;
+            n = n.parentElement;
+          }
+          return 1;
+        }),
+      ).toBe(1);
+    }
   });
 });
 

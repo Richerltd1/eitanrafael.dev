@@ -6,8 +6,9 @@ import { DemoFrame } from "@/components/demo-frame";
 import { Reveal } from "@/components/reveal";
 import { getProject, projects } from "@/lib/projects";
 
+/** Scroll-reveal, hidden-state-by-JS-only — see ADR 0003. */
 const REVEAL =
-  "opacity-0 translate-y-4 transition-all duration-700 ease-out data-inview:opacity-100 data-inview:translate-y-0 motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0";
+  "transition-all duration-700 ease-out data-hidden:opacity-0 data-hidden:translate-y-4 motion-reduce:transition-none";
 
 export function generateStaticParams() {
   return projects.map((p) => ({ slug: p.slug }));

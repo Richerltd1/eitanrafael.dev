@@ -110,7 +110,9 @@ export default function AgentsHubDemo() {
       <div className="flex h-14 shrink-0 flex-wrap items-center gap-3 border-b border-ink-800 bg-ink-900 px-6">
         <div className="flex items-baseline gap-3">
           <h1 className="text-sm font-semibold">סוכני WhatsApp</h1>
-          <p className="font-mono text-xs text-faint" dir="ltr">
+          {/* Hidden on phones: at narrow widths this LTR run wraps against
+              the Hebrew title and splits it mid-phrase. */}
+          <p className="hidden font-mono text-xs text-faint sm:block" dir="ltr">
             multi-agent · shared infrastructure
           </p>
         </div>

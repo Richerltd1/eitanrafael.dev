@@ -4,10 +4,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Scroll-reveal: the Reveal component stamps data-inview once an element
-   enters the viewport. Declared explicitly so the handoff's class strings
-   (data-inview:opacity-100 …) compile regardless of variant inference. */
-@custom-variant data-inview (&[data-inview]);
+/* Scroll-reveal: the server ships content visible; the Reveal component
+   stamps data-hidden on below-fold elements after hydration and removes it
+   as they scroll in. Content never depends on JS to be visible — only the
+   animation does (docs/adr/0003). */
+@custom-variant data-hidden (&[data-hidden]);
 
 /* ---------------------------------------------------------------------------
    Design tokens — ported from the Claude Design handoff (handoff/tokens.css).

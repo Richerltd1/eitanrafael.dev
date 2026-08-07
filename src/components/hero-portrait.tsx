@@ -341,6 +341,12 @@ export function HeroPortrait() {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
       .matches;
+    // On touch devices the card is static: the glide translates it down the
+    // page and the mini-collapse parks it in a gutter that a phone viewport
+    // clips entirely — a rAF loop burning battery for an effect nobody can
+    // see, with occasional edge-flashes during the collapse. Coarse pointers
+    // keep the bob and the idle wink (visible in the hero) and skip the rest.
+    const finePointer = window.matchMedia("(pointer: fine)").matches;
 
     let lastScroll = 0;
     let miniOn = false;
@@ -368,10 +374,12 @@ export function HeroPortrait() {
         scroller = target;
       }
     };
-    window.addEventListener("scroll", onScroll, {
-      passive: true,
-      capture: true,
-    });
+    if (finePointer) {
+      window.addEventListener("scroll", onScroll, {
+        passive: true,
+        capture: true,
+      });
+    }
 
     const setMini = (on: boolean) => {
       const frame = frameRef.current;
@@ -432,7 +440,7 @@ export function HeroPortrait() {
     const base = sections.length ? sections[0].offsetTop : 0;
     let faceIo: IntersectionObserver | undefined;
 
-    if ("IntersectionObserver" in window) {
+    if (finePointer && "IntersectionObserver" in window) {
       faceIo = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) =>
@@ -604,33 +612,37 @@ export function HeroPortrait() {
         card.style.transform = `translate(${g.dragX.toFixed(1)}px, ${(cardY + g.dragY).toFixed(1)}px) rotate(${(glideTilt + dragTilt).toFixed(2)}deg)`;
       }
     };
-    raf = requestAnimationFrame(tick);
+    let watchdog: ReturnType<typeof setInterval> | undefined;
+    if (finePointer) {
+      raf = requestAnimationFrame(tick);
 
-    // Handlers and the scroll listener can revive a stalled loop; interaction
-    // is the one signal these frozen-at-hydration environments cannot freeze.
-    loopCtlRef.current = {
-      ensure: () => {
-        if (performance.now() - lastTickAt > 200) {
+      // Handlers and the scroll listener can revive a stalled loop;
+      // interaction is the one signal these frozen-at-hydration environments
+      // cannot freeze.
+      loopCtlRef.current = {
+        ensure: () => {
+          if (performance.now() - lastTickAt > 200) {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(tick);
+          }
+        },
+      };
+
+      // Watchdog. Measured on the deployed site: an rAF registered during
+      // prod hydration in some embedded/Chromium contexts is silently
+      // dropped — never fired, never cancelled — and a loop that only
+      // re-registers from inside its own callback then stays dead forever
+      // (grab, glide and spring all dead, no error anywhere). Re-seeding
+      // when no frame has ticked recently turns that failure into a
+      // sub-second hiccup. It also revives the loop after long tab-hidden
+      // periods, where rAF is legitimately suspended.
+      watchdog = setInterval(() => {
+        if (performance.now() - lastTickAt > 400) {
           cancelAnimationFrame(raf);
           raf = requestAnimationFrame(tick);
         }
-      },
-    };
-
-    // Watchdog. Measured on the deployed site: an rAF registered during
-    // prod hydration in some embedded/Chromium contexts is silently dropped —
-    // never fired, never cancelled — and a loop that only re-registers from
-    // inside its own callback then stays dead forever (grab, glide and spring
-    // all dead, no error anywhere). Re-seeding when no frame has ticked
-    // recently turns that failure into a sub-second hiccup. It also revives
-    // the loop after long tab-hidden periods, where rAF is legitimately
-    // suspended.
-    const watchdog = setInterval(() => {
-      if (performance.now() - lastTickAt > 400) {
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(tick);
-      }
-    }, 500);
+      }, 500);
+    }
 
     // A quick wink when the page has been still for a while.
     let idle: ReturnType<typeof setInterval> | undefined;
@@ -651,7 +663,7 @@ export function HeroPortrait() {
 
     const timers = seqTimersRef.current;
     return () => {
-      clearInterval(watchdog);
+      if (watchdog) clearInterval(watchdog);
       window.removeEventListener("scroll", onScroll, { capture: true });
       faceIo?.disconnect();
       cancelAnimationFrame(raf);

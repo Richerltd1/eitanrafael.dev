@@ -3,6 +3,20 @@ import { test, expect } from "@playwright/test";
 const SLUGS = ["command-center", "agents-hub", "richertask"];
 
 test.describe("mobile", () => {
+  test("the portrait card stays static on touch devices", async ({ page }) => {
+    await page.goto("/");
+
+    // On coarse pointers the glide/mini-collapse loop must not run: it
+    // translates the card into a gutter the phone viewport clips entirely.
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await page.waitForTimeout(600);
+
+    const transform = await page
+      .locator("#hero-card")
+      .evaluate((el) => el.style.transform || "");
+    expect(transform).toBe("");
+  });
+
   test("home does not scroll horizontally", async ({ page }) => {
     await page.goto("/");
     const overflow = await page.evaluate(

@@ -8,9 +8,11 @@ const EMAIL = "ethedoss@gmail.com";
 const LINKEDIN = "https://linkedin.com/in/eitanrafaelo";
 const GITHUB = "https://github.com/Richerltd1/eitanrafael.dev";
 
-/** Scroll-reveal classes from the handoff. Content stays visible without JS. */
+/** Scroll-reveal classes. Inverted from the handoff on purpose: the hidden
+ *  state only exists while JS stamps `data-hidden`, so content shipped by the
+ *  server is always visible — no JS, no observer, no problem (ADR 0003). */
 const REVEAL =
-  "opacity-0 translate-y-4 transition-all duration-700 ease-out data-inview:opacity-100 data-inview:translate-y-0 motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0";
+  "transition-all duration-700 ease-out data-hidden:opacity-0 data-hidden:translate-y-4 motion-reduce:transition-none";
 
 /** One mark for all four — the alternating "×" read as a delete icon. */
 const DISCIPLINES = ["Automation", "Integration", "AI agents", "Engineer"];
@@ -187,7 +189,7 @@ export default function Home() {
           >
             <div
               data-reveal
-              className="opacity-0 transition-opacity duration-1000 ease-out data-inview:opacity-100 motion-reduce:opacity-100 motion-reduce:transition-none"
+              className="transition-opacity duration-1000 ease-out data-hidden:opacity-0 motion-reduce:transition-none"
             >
               <svg
                 viewBox="0 0 1200 88"
