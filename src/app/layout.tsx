@@ -24,9 +24,27 @@ const heebo = Heebo({
 });
 
 export const metadata: Metadata = {
+  // Resolves the og image (and any relative metadata URL) to absolute —
+  // crawlers reject relative og:image URLs.
+  metadataBase: new URL("https://eitanrafael.dev"),
   title: "Eitan Rafael — Automation & Integration Engineer",
   description:
     "I build production systems where CRMs, messaging APIs and AI agents meet. Three of them are running on this site.",
+  openGraph: {
+    title: "Eitan Rafael — Automation & Integration Engineer",
+    description:
+      "Three production systems you can run — not read about. CRMs, messaging APIs and AI agents.",
+    url: "https://eitanrafael.dev",
+    siteName: "Eitan Rafael",
+    type: "website",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Eitan Rafael — Automation & Integration Engineer",
+    description:
+      "Three production systems you can run — not read about. CRMs, messaging APIs and AI agents.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

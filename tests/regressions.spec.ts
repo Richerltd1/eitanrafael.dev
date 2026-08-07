@@ -61,6 +61,33 @@ test.describe("regressions", () => {
     });
   }
 
+  test("the link unfurls: og and twitter share tags are present", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // Without these, pasting the URL into WhatsApp/LinkedIn shows a bare
+    // link instead of a preview card — the first impression happens before
+    // the click.
+    const og = async (prop: string) =>
+      page
+        .locator(`meta[property="og:${prop}"]`)
+        .first()
+        .getAttribute("content");
+
+    expect(await og("title")).toContain("Eitan Rafael");
+    expect(await og("image")).toMatch(/^https:\/\/eitanrafael\.dev\/.+/);
+    await expect(
+      page.locator('meta[name="twitter:card"]').first(),
+    ).toHaveAttribute("content", "summary_large_image");
+
+    // The image itself must serve as a real PNG of card dimensions.
+    const imgUrl = new URL((await og("image"))!);
+    const res = await page.request.get(imgUrl.pathname + imgUrl.search);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("image/png");
+  });
+
   test("text tokens meet WCAG AA on every surface they are used on", async ({
     page,
   }) => {
