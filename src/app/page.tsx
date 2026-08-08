@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HeroPortrait } from "@/components/hero-portrait";
 import { Reveal } from "@/components/reveal";
+import { TrackedLink } from "@/components/tracked-link";
 import { projects } from "@/lib/projects";
 
 const EMAIL = "ethedoss@gmail.com";
@@ -458,40 +459,45 @@ export default function Home() {
               >
                 Get in touch
               </h2>
-              <a
+              <TrackedLink
                 href={`mailto:${EMAIL}`}
+                event="Contact Click"
+                data={{ channel: "email" }}
                 className="mt-8 inline-block font-mono text-xl break-all text-fg underline decoration-ink-600 underline-offset-8 transition-colors hover:text-brand hover:decoration-brand md:text-3xl"
               >
                 {EMAIL}
-              </a>
+              </TrackedLink>
               <div className="mt-8">
                 {/* The conversion action leads the row — a convinced reader's
                     next step is the CV, not another profile. Filled pill =
                     this site's primary-action treatment. */}
-                <a
+                <TrackedLink
                   href={RESUME}
+                  event="Resume Download"
                   download
                   className="mr-6 inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 font-mono text-xs font-medium text-ink-950 transition-colors hover:bg-fg"
                 >
                   Résumé
                   <span aria-hidden>↓</span>
-                </a>
-                <a
+                </TrackedLink>
+                <TrackedLink
                   href={LINKEDIN}
-                  target="_blank"
-                  rel="noreferrer"
+                  event="Contact Click"
+                  data={{ channel: "linkedin" }}
+                  external
                   className="font-mono text-sm text-subtle underline decoration-ink-600 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
                 >
                   LinkedIn ↗
-                </a>
-                <a
+                </TrackedLink>
+                <TrackedLink
                   href={GITHUB}
-                  target="_blank"
-                  rel="noreferrer"
+                  event="Contact Click"
+                  data={{ channel: "github" }}
+                  external
                   className="ml-6 font-mono text-sm text-subtle underline decoration-ink-600 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
                 >
                   GitHub ↗
-                </a>
+                </TrackedLink>
               </div>
             </div>
           </section>

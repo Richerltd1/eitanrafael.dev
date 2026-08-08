@@ -32,7 +32,10 @@ test.describe("regressions", () => {
     test(`${route}: no console errors`, async ({ page }) => {
       const errors: string[] = [];
       page.on("console", (msg) => {
-        if (msg.type() === "error") errors.push(msg.text());
+        // Resource-load failures carry their URL in location, not in the
+        // message text — capture both or the filter below can't see it.
+        if (msg.type() === "error")
+          errors.push(`${msg.text()} @ ${msg.location().url}`);
       });
       page.on("pageerror", (err) => errors.push(err.message));
 
@@ -40,7 +43,12 @@ test.describe("regressions", () => {
       await page.waitForLoadState("networkidle");
 
       const real = errors.filter(
-        (e) => !/favicon|ERR_ABORTED|Download the React DevTools/i.test(e),
+        // _vercel/insights only exists behind Vercel's edge — a local prod
+        // build 404s it by design, and that is not an application error.
+        (e) =>
+          !/favicon|ERR_ABORTED|Download the React DevTools|_vercel\/insights/i.test(
+            e,
+          ),
       );
       expect(real, `console errors on ${route}`).toEqual([]);
     });
@@ -129,6 +137,40 @@ test.describe("regressions", () => {
     });
 
     expect(failures).toEqual([]);
+  });
+
+  test("analytics is wired and conversion links carry events", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // The component installs window.va as the event queue — wiring proof
+    // that doesn't depend on Vercel's backend existing locally.
+    await expect
+      .poll(() => page.evaluate(() => typeof window.va))
+      .toBe("function");
+
+    // Clicking the resume link queues a Resume Download event.
+    const queued = await page.evaluate(() => {
+      const w = window as unknown as {
+        va: (...args: unknown[]) => void;
+        vaq?: unknown[];
+        __events: string[];
+      };
+      w.__events = [];
+      const original = w.va;
+      w.va = (...args: unknown[]) => {
+        w.__events.push(JSON.stringify(args));
+        original(...args);
+      };
+      (
+        document.querySelector(
+          'a[href="/Eitan-Rafael-Resume.pdf"]',
+        ) as HTMLAnchorElement
+      ).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      return w.__events.join(" | ");
+    });
+    expect(queued).toContain("Resume Download");
   });
 
   test("branded favicon and touch icon are served", async ({ page }) => {

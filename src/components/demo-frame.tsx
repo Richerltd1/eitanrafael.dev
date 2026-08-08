@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@vercel/analytics";
 import { ArrowUpRight, Play } from "lucide-react";
 
 type DemoFrameProps = {
@@ -45,6 +46,7 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
             href={src}
             target="_blank"
             rel="noreferrer"
+            onClick={() => track("Demo Launch", { demo: handle, mode: "tab" })}
             className="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs text-faint transition-colors hover:text-brand"
           >
             open
@@ -65,7 +67,12 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
           ) : (
             <button
               type="button"
-              onClick={() => setBooted(true)}
+              onClick={() => {
+                // The single most meaningful signal this site produces: a
+                // visitor chose to actually run one of the systems.
+                track("Demo Launch", { demo: handle, mode: "inline" });
+                setBooted(true);
+              }}
               className="group size-full cursor-pointer bg-[radial-gradient(circle_at_50%_40%,rgba(201,241,88,0.10),transparent_60%)]"
             >
               <span className="flex flex-col items-center gap-4">
@@ -85,6 +92,9 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
           href={src}
           target="_blank"
           rel="noreferrer"
+          onClick={() =>
+            track("Demo Launch", { demo: handle, mode: "mobile-tab" })
+          }
           className="flex flex-col items-center gap-3 px-6 py-14 text-center lg:hidden"
         >
           <span className="flex size-12 items-center justify-center rounded-full border border-brand/40 bg-brand/10">

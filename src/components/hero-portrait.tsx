@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { track } from "@vercel/analytics";
 
 const FACE_COUNT = 7;
 /**
@@ -133,6 +134,9 @@ export function HeroPortrait() {
     lastTapAt: 0,
   });
   const seqTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** One analytics event per page view — the fact someone played with him,
+   *  not a firehose of every subsequent grab. */
+  const grabTrackedRef = useRef(false);
   /** Bridge to the effect's loop: lets event handlers revive a stalled loop.
    *  Some embedded browsers freeze timers and rAF callbacks that were
    *  scheduled during hydration (they never fire, ever) while anything
@@ -153,6 +157,10 @@ export function HeroPortrait() {
     if (!window.matchMedia("(pointer: fine)").matches) return;
 
     loopCtlRef.current?.ensure();
+    if (!grabTrackedRef.current) {
+      grabTrackedRef.current = true;
+      track("Portrait Grab");
+    }
     const g = grabRef.current;
     seqTimersRef.current.forEach(clearTimeout);
     seqTimersRef.current.length = 0;
