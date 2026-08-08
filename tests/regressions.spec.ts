@@ -131,6 +131,23 @@ test.describe("regressions", () => {
     expect(failures).toEqual([]);
   });
 
+  test("branded favicon and touch icon are served", async ({ page }) => {
+    // Regression: the site shipped with create-next-app's default favicon —
+    // the generic Next.js mark in every recruiter's browser tab.
+    const ico = await page.request.get("/favicon.ico");
+    expect(ico.status()).toBe(200);
+    // Body bytes, not the content-length header — the server sends chunked.
+    expect((await ico.body()).length).toBeGreaterThan(1000);
+
+    await page.goto("/");
+    const appleIcon = await page
+      .locator('link[rel="apple-touch-icon"]')
+      .getAttribute("href");
+    expect(appleIcon).toBeTruthy();
+    const touch = await page.request.get(appleIcon!);
+    expect(touch.status()).toBe(200);
+  });
+
   for (const slug of ["command-center", "agents-hub", "richertask"]) {
     test(`${slug}: demo declares synthetic data`, async ({ page }) => {
       await page.goto(`/demo/${slug}`);

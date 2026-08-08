@@ -61,6 +61,22 @@ test.describe("home", () => {
     await expect(page.locator("#intro-line")).toBeVisible();
   });
 
+  test("the resume is downloadable from the contact section", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const resume = page.getByRole("link", { name: /résumé/i });
+    await expect(resume).toBeVisible();
+    await expect(resume).toHaveAttribute("href", "/Eitan-Rafael-Resume.pdf");
+    await expect(resume).toHaveAttribute("download", "");
+
+    // The linked file must actually exist and be a PDF.
+    const res = await page.request.get("/Eitan-Rafael-Resume.pdf");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("pdf");
+  });
+
   test("the portrait can be grabbed, reacts, and springs back", async ({
     page,
   }) => {

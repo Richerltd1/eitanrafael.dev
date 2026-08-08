@@ -7,6 +7,8 @@ import { projects } from "@/lib/projects";
 const EMAIL = "ethedoss@gmail.com";
 const LINKEDIN = "https://linkedin.com/in/eitanrafaelo";
 const GITHUB = "https://github.com/Richerltd1/eitanrafael.dev";
+/** Served from /public; build_resume_pdf.py re-syncs it on every rebuild. */
+const RESUME = "/Eitan-Rafael-Resume.pdf";
 
 /** Scroll-reveal classes. Inverted from the handoff on purpose: the hidden
  *  state only exists while JS stamps `data-hidden`, so content shipped by the
@@ -463,6 +465,17 @@ export default function Home() {
                 {EMAIL}
               </a>
               <div className="mt-8">
+                {/* The conversion action leads the row — a convinced reader's
+                    next step is the CV, not another profile. Filled pill =
+                    this site's primary-action treatment. */}
+                <a
+                  href={RESUME}
+                  download
+                  className="mr-6 inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 font-mono text-xs font-medium text-ink-950 transition-colors hover:bg-fg"
+                >
+                  Résumé
+                  <span aria-hidden>↓</span>
+                </a>
                 <a
                   href={LINKEDIN}
                   target="_blank"
