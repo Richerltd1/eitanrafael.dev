@@ -17,8 +17,9 @@ const RESUME = "/Eitan-Rafael-Resume.pdf";
 const REVEAL =
   "transition-all duration-700 ease-out data-hidden:opacity-0 data-hidden:translate-y-4 motion-reduce:transition-none";
 
-/** One mark for all four — the alternating "×" read as a delete icon. */
-const DISCIPLINES = ["Automation", "Integration", "AI agents", "Engineer"];
+/** One mark for all four — the alternating "×" read as a delete icon.
+ *  Agents lead, matching the resume's title line. */
+const DISCIPLINES = ["AI agents", "Automation", "Integration", "Engineer"];
 
 const CAPABILITIES = [
   {

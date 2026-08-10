@@ -12,7 +12,7 @@ import { ImageResponse } from "next/og";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt =
-  "Eitan Rafael — Automation & Integration Engineer. Production systems you can run at eitanrafael.dev";
+  "Eitan Rafael — AI Agent & Automation Engineer. Production systems you can run at eitanrafael.dev";
 
 const ASSETS = path.join(process.cwd(), "src/assets/og");
 
@@ -81,7 +81,7 @@ export default async function OpengraphImage() {
                 display: "flex",
               }}
             >
-              Automation & Integration Engineer
+              AI Agent & Automation Engineer
             </div>
             <div
               style={{

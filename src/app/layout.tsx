@@ -28,11 +28,11 @@ export const metadata: Metadata = {
   // Resolves the og image (and any relative metadata URL) to absolute —
   // crawlers reject relative og:image URLs.
   metadataBase: new URL("https://eitanrafael.dev"),
-  title: "Eitan Rafael — Automation & Integration Engineer",
+  title: "Eitan Rafael — AI Agent & Automation Engineer",
   description:
     "I build production systems where CRMs, messaging APIs and AI agents meet. Three of them are running on this site.",
   openGraph: {
-    title: "Eitan Rafael — Automation & Integration Engineer",
+    title: "Eitan Rafael — AI Agent & Automation Engineer",
     description:
       "Three production systems you can run — not read about. CRMs, messaging APIs and AI agents.",
     url: "https://eitanrafael.dev",
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Eitan Rafael — Automation & Integration Engineer",
+    title: "Eitan Rafael — AI Agent & Automation Engineer",
     description:
       "Three production systems you can run — not read about. CRMs, messaging APIs and AI agents.",
   },
