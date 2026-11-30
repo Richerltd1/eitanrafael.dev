@@ -10,7 +10,7 @@ export default defineConfig({
   testDir: "./tests",
   reporter: [["list"]],
   use: {
-    baseURL: "https://eitanrafael.dev",
+    baseURL: "https://eitanrafael.vercel.app",
     trace: "retain-on-failure",
   },
   projects: [

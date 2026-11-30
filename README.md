@@ -1,6 +1,6 @@
-# eitanrafael.dev
+# eitanrafael.vercel.app
 
-My engineering portfolio — live at **[eitanrafael.dev](https://eitanrafael.dev)**.
+My engineering portfolio — live at **[eitanrafael.vercel.app](https://eitanrafael.vercel.app)**.
 
 The premise: instead of describing the systems I build, the site lets you run
 them. Three production systems are reproduced as interactive demos, populated
@@ -11,9 +11,9 @@ iframes that boot on click.
 
 | Demo | The real system | Notes |
 |---|---|---|
-| [`/demo/command-center`](https://eitanrafael.dev/demo/command-center) | Automation health monitoring across Make.com / n8n / Fireberry (~341 automations) | Inferred dependency graph; edges carry their derivation evidence and can be marked incorrect, which recomputes the blast radius |
-| [`/demo/agents-hub`](https://eitanrafael.dev/demo/agents-hub) | Multi-agent WhatsApp AI qualifying inbound leads in Hebrew | RTL, per-agent status vocabularies, funnel metrics |
-| [`/demo/richertask`](https://eitanrafael.dev/demo/richertask) | Weekly planning board used daily by a college's staff | RTL, drag-and-drop between days with a full keyboard equivalent and `aria-live` announcements |
+| [`/demo/command-center`](https://eitanrafael.vercel.app/demo/command-center) | Automation health monitoring across Make.com / n8n / Fireberry (~341 automations) | Inferred dependency graph; edges carry their derivation evidence and can be marked incorrect, which recomputes the blast radius |
+| [`/demo/agents-hub`](https://eitanrafael.vercel.app/demo/agents-hub) | Multi-agent WhatsApp AI qualifying inbound leads in Hebrew | RTL, per-agent status vocabularies, funnel metrics |
+| [`/demo/richertask`](https://eitanrafael.vercel.app/demo/richertask) | Weekly planning board used daily by a college's staff | RTL, drag-and-drop between days with a full keyboard equivalent and `aria-live` announcements |
 
 Every number in the demos is invented. Aggregate figures mirror the real
 systems; no row, conversation or record is real. Each demo says so in its

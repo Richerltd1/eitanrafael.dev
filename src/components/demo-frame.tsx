@@ -40,7 +40,7 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
             <span className="size-2.5 rounded-full bg-ink-600" />
           </div>
           <code className="truncate font-mono text-xs text-faint">
-            eitanrafael.dev<span className="text-fg">{src}</span>
+            eitanrafael.vercel.app<span className="text-fg">{src}</span>
           </code>
           <a
             href={src}

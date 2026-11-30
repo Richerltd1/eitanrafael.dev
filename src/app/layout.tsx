@@ -27,7 +27,7 @@ const heebo = Heebo({
 export const metadata: Metadata = {
   // Resolves the og image (and any relative metadata URL) to absolute —
   // crawlers reject relative og:image URLs.
-  metadataBase: new URL("https://eitanrafael.dev"),
+  metadataBase: new URL("https://eitanrafael.vercel.app"),
   title: "Eitan Rafael — AI Agent & Automation Engineer",
   description:
     "I build production systems where CRMs, messaging APIs and AI agents meet. Three of them are running on this site.",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     title: "Eitan Rafael — AI Agent & Automation Engineer",
     description:
       "Three production systems you can run — not read about. CRMs, messaging APIs and AI agents.",
-    url: "https://eitanrafael.dev",
+    url: "https://eitanrafael.vercel.app",
     siteName: "Eitan Rafael",
     type: "website",
     locale: "en_US",
