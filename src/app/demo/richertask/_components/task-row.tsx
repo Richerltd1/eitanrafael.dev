@@ -7,9 +7,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
-  ListChecks,
   MessageSquare,
-  Target,
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -163,18 +161,6 @@ export function TaskRow({
             </span>
             {assignee?.name}
           </span>
-          {entry.checklist && (
-            <span className="flex items-center gap-0.5 font-mono">
-              <ListChecks className="size-3" />
-              {entry.checklist.done}/{entry.checklist.total}
-            </span>
-          )}
-          {entry.krs && entry.krs.length > 0 && (
-            <span className="flex items-center gap-0.5 text-brand/80">
-              <Target className="size-3" />
-              <span className="font-mono">{entry.krs.length} KR</span>
-            </span>
-          )}
           {entry.notes.length > 0 && (
             <span className="flex items-center gap-0.5 text-warn">
               <MessageSquare className="size-3" />

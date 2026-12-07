@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MessageSquarePlus, Save, Target } from "lucide-react";
+import { MessageSquarePlus, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,9 +43,6 @@ export function TaskDetail({
   const workspace = workspaceById(entry.workspaceId);
   const assignee = personById(entry.assigneeId);
   const tone = STATUS_TONE[entry.status];
-  const checklistPct = entry.checklist
-    ? Math.round((entry.checklist.done / entry.checklist.total) * 100)
-    : null;
 
   const meta: [string, string][] = [
     ["מרחב עבודה", workspace?.name ?? "ללא מרחב"],
@@ -94,7 +91,10 @@ export function TaskDetail({
             </Badge>
             <Badge
               variant="outline"
-              className={cn("h-5 px-1.5 text-[10.5px]", PRIORITY_TONE[entry.priority])}
+              className={cn(
+                "h-5 px-1.5 text-[10.5px]",
+                PRIORITY_TONE[entry.priority],
+              )}
             >
               עדיפות {PRIORITY_LABEL[entry.priority]}
             </Badge>
@@ -133,41 +133,6 @@ export function TaskDetail({
             </div>
           ))}
         </div>
-
-        {entry.checklist && checklistPct !== null && (
-          <div className="mt-4 rounded-lg border border-border bg-card px-3 py-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px]">צ׳ק ליסט</span>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                {entry.checklist.done}/{entry.checklist.total} · {checklistPct}%
-              </span>
-            </div>
-            <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-healthy transition-all duration-500"
-                style={{ width: `${checklistPct}%` }}
-              />
-            </div>
-          </div>
-        )}
-
-        {entry.krs && entry.krs.length > 0 && (
-          <div className="mt-4">
-            <p className="text-[11px] text-muted-foreground">יעדים מקושרים</p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {entry.krs.map((kr) => (
-                <Badge
-                  key={kr}
-                  variant="outline"
-                  className="h-5 gap-1 border-brand/25 bg-brand/10 px-1.5 text-[10.5px] text-subtle"
-                >
-                  <Target className="size-2.5" />
-                  {kr}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
 
         <div className="mt-4">
           <p className="text-[11px] text-muted-foreground">

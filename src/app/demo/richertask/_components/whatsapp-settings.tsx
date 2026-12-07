@@ -297,10 +297,7 @@ export function WhatsAppSettings({
           </div>
 
           <div className="flex gap-1" role="group" aria-label="סוג הודעה">
-            {WA_EVENTS.filter(
-              (ev): ev is (typeof WA_EVENTS)[number] & { id: WaSendable } =>
-                ev.id !== "weekly",
-            ).map((ev) => (
+            {WA_EVENTS.map((ev) => (
               <button
                 key={ev.id}
                 type="button"

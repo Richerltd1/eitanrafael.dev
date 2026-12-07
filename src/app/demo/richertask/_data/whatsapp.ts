@@ -12,19 +12,14 @@ import {
  * templates the production app sends through HookMyApp
  * (richertask_task_assigned_v3 and richertask_task_status_v3). Only the values
  * that fill {{1}}–{{3}} are synthetic, like everything else in this demo.
- *
- * There is no approved template for the weekly summary, so it exists here only
- * as a setting: the demo never shows a message it would have to invent.
  */
 
-export type WaEvent = "assigned" | "done" | "weekly";
-/** Events that have a real template and can be shown being sent. */
-export type WaSendable = Exclude<WaEvent, "weekly">;
+export type WaEvent = "assigned" | "done";
+export type WaSendable = WaEvent;
 
 export const WA_EVENTS: { id: WaEvent; label: string; to: string }[] = [
   { id: "assigned", label: "משימה הוקצתה", to: "לאחראי על המשימה" },
   { id: "done", label: "משימה הושלמה", to: "לנמעני הפרויקט" },
-  { id: "weekly", label: "סיכום שבועי", to: "לנמעני הפרויקט" },
 ];
 
 export const TEMPLATES: Record<WaSendable, { name: string; body: string }> = {
@@ -47,24 +42,35 @@ export type ProjectNotify = {
   events: Record<WaEvent, boolean>;
 };
 
-const on = (assigned: boolean, done: boolean, weekly: boolean) => ({
-  assigned,
-  done,
-  weekly,
-});
+const on = (assigned: boolean, done: boolean) => ({ assigned, done });
 
 /** Deliberately uneven, so the per-project switches visibly matter. */
 export const DEFAULT_NOTIFY: Record<string, ProjectNotify> = {
-  "pr-mkt-campaign": { recipients: ["p-noa", "p-shira"], events: on(true, true, true) },
-  "pr-mkt-content": { recipients: ["p-shira"], events: on(true, true, false) },
-  "pr-sales-track": { recipients: ["p-yuval", "p-alon"], events: on(true, true, true) },
-  "pr-sales-conv": { recipients: ["p-alon"], events: on(true, false, false) },
-  "pr-ait-crm": { recipients: ["p-daniel", "p-hila"], events: on(true, true, false) },
-  "pr-ait-portal": { recipients: ["p-hila", "p-daniel"], events: on(true, true, true) },
-  "pr-ait-sop": { recipients: ["p-hila"], events: on(false, true, false) },
-  "pr-comm-onboarding": { recipients: ["p-ori", "p-tamar"], events: on(true, true, true) },
-  "pr-comm-events": { recipients: ["p-tamar"], events: on(true, true, false) },
-  "pr-crm-response": { recipients: ["p-maya", "p-roi"], events: on(true, true, true) },
+  "pr-mkt-campaign": {
+    recipients: ["p-noa", "p-shira"],
+    events: on(true, true),
+  },
+  "pr-mkt-content": { recipients: ["p-shira"], events: on(true, true) },
+  "pr-sales-track": {
+    recipients: ["p-yuval", "p-alon"],
+    events: on(true, true),
+  },
+  "pr-sales-conv": { recipients: ["p-alon"], events: on(true, false) },
+  "pr-ait-crm": { recipients: ["p-daniel", "p-hila"], events: on(true, true) },
+  "pr-ait-portal": {
+    recipients: ["p-hila", "p-daniel"],
+    events: on(true, true),
+  },
+  "pr-ait-sop": { recipients: ["p-hila"], events: on(false, true) },
+  "pr-comm-onboarding": {
+    recipients: ["p-ori", "p-tamar"],
+    events: on(true, true),
+  },
+  "pr-comm-events": { recipients: ["p-tamar"], events: on(true, true) },
+  "pr-crm-response": {
+    recipients: ["p-maya", "p-roi"],
+    events: on(true, true),
+  },
 };
 
 /** Synthetic numbers, masked the way the real settings screen shows them. */

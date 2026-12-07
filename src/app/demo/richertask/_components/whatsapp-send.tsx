@@ -115,15 +115,14 @@ export function WhatsAppSend({
         <span
           className={cn(
             "absolute inset-x-[16.67%] top-3 h-px origin-right bg-healthy transition-transform duration-500 ease-out-expo motion-reduce:transition-none",
-            phase === 0 ? "scale-x-0" : phase === 1 ? "scale-x-50" : "scale-x-100",
+            phase === 0
+              ? "scale-x-0"
+              : phase === 1
+                ? "scale-x-50"
+                : "scale-x-100",
           )}
         />
-        <Node
-          reached
-          icon={CalendarDays}
-          label="RicherTask"
-          sub={eventLabel}
-        />
+        <Node reached icon={CalendarDays} label="RicherTask" sub={eventLabel} />
         <Node
           reached={phase >= 1}
           icon={Webhook}
@@ -181,24 +180,32 @@ export function WhatsAppSend({
 
       {/* ----------------------------------------------------------- phone */}
       <div
-        className={cn("overflow-hidden rounded-lg border border-ink-700", WA.chat)}
+        className={cn(
+          "overflow-hidden rounded-lg border border-ink-700",
+          WA.chat,
+        )}
       >
-        <div className={cn("flex items-center gap-2 px-3 py-1.5", WA.bar)}>
-          <span className="grid size-6 place-items-center rounded-full bg-brand/15 text-[11px] font-bold text-brand">
-            ר
-          </span>
-          <div className="min-w-0 leading-tight">
-            <p dir="ltr" className={cn("text-right text-[12px] font-medium", WA.text)}>
-              RicherTask
-            </p>
-            <p className={cn("text-[10px]", WA.meta)}>חשבון עסקי</p>
+        {!compact && (
+          <div className={cn("flex items-center gap-2 px-3 py-1.5", WA.bar)}>
+            <span className="grid size-6 place-items-center rounded-full bg-brand/15 text-[11px] font-bold text-brand">
+              ר
+            </span>
+            <div className="min-w-0 leading-tight">
+              <p
+                dir="ltr"
+                className={cn("text-right text-[12px] font-medium", WA.text)}
+              >
+                RicherTask
+              </p>
+              <p className={cn("text-[10px]", WA.meta)}>חשבון עסקי</p>
+            </div>
+            {first && (
+              <p className={cn("ms-auto truncate text-[10px]", WA.meta)}>
+                בטלפון של {first.name}
+              </p>
+            )}
           </div>
-          {first && (
-            <p className={cn("ms-auto truncate text-[10px]", WA.meta)}>
-              בטלפון של {first.name}
-            </p>
-          )}
-        </div>
+        )}
 
         <div className={cn("px-3", compact ? "py-2.5" : "py-3.5")}>
           <div
@@ -214,14 +221,19 @@ export function WhatsAppSend({
               className={cn(
                 "px-2.5 pt-2 whitespace-pre-line",
                 WA.text,
-                compact ? "text-[11.5px] leading-[1.35]" : "text-[12.5px] leading-[1.45]",
+                compact
+                  ? "text-[11.5px] leading-[1.35]"
+                  : "text-[12.5px] leading-[1.45]",
               )}
             >
               {messageBody(send.event, send.entry)}
             </p>
             <p
               dir="ltr"
-              className={cn("px-2.5 pt-0.5 pb-1.5 text-left font-mono text-[10px]", WA.meta)}
+              className={cn(
+                "px-2.5 pt-0.5 pb-1.5 text-left font-mono text-[10px]",
+                WA.meta,
+              )}
             >
               {time}
             </p>

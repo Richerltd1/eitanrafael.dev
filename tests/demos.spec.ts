@@ -174,20 +174,30 @@ test.describe("richertask demo", () => {
     expect(await page.getByRole("checkbox").count()).toBeGreaterThan(5);
   });
 
-  test("trends tab shows trend tiles and per-workspace completion", async ({
-    page,
-  }) => {
-    await page.getByRole("tab", { name: "מגמות" }).click();
-    await expect(page.getByText("משימות שגולגלו לשבוע הזה")).toBeVisible();
-    await expect(page.getByText("השלמה לפי סביבת עבודה")).toBeVisible();
-  });
-
   test("both views switch", async ({ page }) => {
-    for (const name of ["לוח שבועי", "כל המשימות"]) {
+    for (const name of ["התראות WhatsApp", "לוח שבועי"]) {
       const tab = page.getByRole("tab", { name });
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");
     }
+  });
+
+  test("completing a task shows the WhatsApp message going out", async ({
+    page,
+  }) => {
+    await page
+      .locator('button[role="checkbox"][aria-checked="false"]:not([disabled])')
+      .first()
+      .click();
+    const toast = page.getByRole("status").filter({ hasText: "WhatsApp" });
+    await expect(toast).toBeVisible();
+    await expect(toast).toContainText("סטטוס המשימה עודכן");
+  });
+
+  test("WhatsApp settings are per project", async ({ page }) => {
+    await page.getByRole("tab", { name: "התראות WhatsApp" }).click();
+    expect(await page.getByRole("switch").count()).toBeGreaterThanOrEqual(20);
+    await expect(page.getByText("richertask_task_status_v3")).toBeVisible();
   });
 
   test("a task can be checked off", async ({ page }) => {
