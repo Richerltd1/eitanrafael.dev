@@ -58,6 +58,18 @@
   --color-warn: #f2b33d; /* amber — 10.2:1 */
   --color-fault: #ff6f5e; /* coral — 7.0:1 */
 
+  /* Poster world: home page and case studies (ADR 0004). The ink ramp and
+     lime above stay for the demo clones, which keep their own look.
+     Contrast: paper on cobalt 6.5:1, ink on paper 15.5:1, cobalt on paper
+     6.5:1, mist on cobalt 5.2:1, ink-soft on paper 7.9:1. Never ink on
+     cobalt (2.4:1). */
+  --color-paper: #f1eadb;
+  --color-cobalt: #1f40d0;
+  --color-ink: #15130f;
+  /* Secondary text, tinted from its own surface rather than greyed. */
+  --color-ink-soft: #4a463d;
+  --color-mist: #c9d1f5;
+
   /* Radii */
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -124,6 +136,15 @@
       transform: translate(-7vw, 11vh) scale(1.15);
     }
   }
+}
+
+/* Poster faces. Inline, because next/font sets their variables on the
+   (poster) layout's wrapper, not on :root, so the utility has to resolve the
+   variable where it is used. */
+@theme inline {
+  --font-gothic: var(--ff-gothic), "League Gothic", sans-serif;
+  --font-geist: var(--ff-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-geist-mono: var(--ff-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 /* shadcn/Base UI semantic names mapped onto the ink ramp, so the components

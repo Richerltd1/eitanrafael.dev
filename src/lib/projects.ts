@@ -8,6 +8,8 @@ export type Project = {
   period: string;
   /** One plain sentence: what the system does for the business. */
   summary: string;
+  /** One line for the home page's first screen: what it is, in plain words. */
+  tagline: string;
   stack: string[];
   /** Facts that can be pointed at in an interview, not derived estimates. */
   scale: { label: string; value: string }[];
@@ -22,6 +24,7 @@ export const projects: Project[] = [
   {
     slug: "command-center",
     name: "Automations Command Center",
+    tagline: "Automation health, and what breaks downstream",
     handle: "command-center",
     client: "Richer LTD",
     role: "Sole engineer",
@@ -56,6 +59,7 @@ export const projects: Project[] = [
   {
     slug: "agents-hub",
     name: "Richer AI Agents Hub",
+    tagline: "WhatsApp AI agents that qualify leads",
     handle: "agents-hub",
     client: "Richer College, first agent for Setton Brothers",
     role: "Sole engineer",
@@ -89,6 +93,7 @@ export const projects: Project[] = [
   {
     slug: "richertask",
     name: "RicherTask",
+    tagline: "Weekly planning board for a college's staff",
     handle: "richertask",
     client: "Richer LTD",
     role: "Sole engineer",

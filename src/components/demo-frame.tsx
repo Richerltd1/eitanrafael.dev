@@ -19,46 +19,38 @@ type DemoFrameProps = {
  * needs no CSP negotiation. Loading on click keeps the case study fast and
  * means a visitor who never clicks never pays for the demo.
  *
- * The handoff specifies the facade from `md:` up. We use `lg:` instead: these
- * dashboards collapse their own sidebars below 1024px, so a frame between
- * 768 and 1024 shows a degraded version of the thing it is meant to prove.
+ * In place from `lg:` up only: these dashboards collapse their own sidebars
+ * below 1024px, so a smaller frame shows a degraded version of the thing it
+ * is meant to prove. Below that, the demo opens in its own tab.
+ *
+ * The frame is drawn in the poster world (hard ink edges, cobalt facade);
+ * the demo inside keeps its own dark dashboard look.
  */
 export function DemoFrame({ src, handle, note }: DemoFrameProps) {
   const [booted, setBooted] = useState(false);
 
   return (
-    /* The case study is a narrow prose column, but these are dense desktop
-       dashboards — the frame breaks out and centres on the viewport. */
-    <figure
-      id="demo"
-      className="relative left-1/2 my-14 w-[min(1200px,92vw)] -translate-x-1/2 scroll-mt-8"
-    >
-      <div className="overflow-hidden rounded-xl border border-ink-800 bg-ink-900">
-        {/* Address bar. Shows the real route, because it is the real route.
-            Window dots are ink tones — status colours stay meaning-bearing. */}
-        <div className="flex items-center gap-3 border-b border-ink-800 bg-ink-950/60 px-4 py-2.5">
-          <div aria-hidden className="flex gap-1.5">
-            <span className="size-2.5 rounded-full bg-ink-700" />
-            <span className="size-2.5 rounded-full bg-ink-700" />
-            <span className="size-2.5 rounded-full bg-ink-600" />
-          </div>
-          <code className="truncate font-mono text-xs text-faint">
-            eitanrafael.vercel.app<span className="text-fg">{src}</span>
+    <figure id="demo" className="scroll-mt-6">
+      <div className="border-2 border-ink">
+        {/* Address bar. Shows the real route, because it is the real route. */}
+        <div className="flex items-center gap-3 bg-ink px-4 py-2.5 text-paper">
+          <code className="truncate font-geist-mono text-xs text-paper/70">
+            eitanrafael.vercel.app<span className="text-paper">{src}</span>
           </code>
           <a
             href={src}
             target="_blank"
             rel="noreferrer"
             onClick={() => track("Demo Launch", { demo: handle, mode: "tab" })}
-            className="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs text-faint transition-colors hover:text-brand"
+            className="ml-auto flex shrink-0 items-center gap-1 font-geist-mono text-xs tracking-[0.08em] uppercase hover:underline"
           >
-            open
-            <ArrowUpRight className="size-3" />
+            Open in a tab
+            <ArrowUpRight aria-hidden className="size-3.5" />
           </a>
         </div>
 
         {/* Desktop: boot the demo in place. */}
-        <div className="relative hidden aspect-16/10 lg:block">
+        <div className="relative hidden aspect-16/10 bg-[#090c10] lg:block">
           {booted ? (
             <iframe
               src={src}
@@ -76,21 +68,22 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
                 track("Demo Launch", { demo: handle, mode: "inline" });
                 setBooted(true);
               }}
-              className="group size-full cursor-pointer bg-[radial-gradient(circle_at_50%_40%,rgba(201,241,88,0.10),transparent_60%)]"
+              className="on-cobalt group flex size-full cursor-pointer flex-col items-center justify-center gap-6 bg-cobalt text-paper"
             >
-              <span className="flex flex-col items-center gap-4">
-                <span className="flex size-14 items-center justify-center rounded-full border border-brand/40 bg-brand/10 transition-transform duration-300 group-hover:scale-110">
-                  <Play className="size-5 fill-brand text-brand" />
-                </span>
-                <span className="font-mono text-xs tracking-[0.2em] text-subtle uppercase">
-                  Start the demo
-                </span>
+              <span className="flex size-20 items-center justify-center bg-paper text-cobalt transition-transform duration-300 ease-out group-hover:scale-110 motion-reduce:transition-none">
+                <Play aria-hidden className="size-8 fill-cobalt" />
+              </span>
+              <span className="font-gothic text-[clamp(3rem,6vw,6rem)] leading-none uppercase">
+                Start the demo
+              </span>
+              <span className="font-geist-mono text-xs tracking-[0.08em] text-mist uppercase">
+                Loads here, on synthetic data
               </span>
             </button>
           )}
         </div>
 
-        {/* Mobile: a dense dashboard in a phone-width frame is unusable. */}
+        {/* Below lg: a dense dashboard in a narrow frame is unusable. */}
         <a
           href={src}
           target="_blank"
@@ -98,21 +91,19 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
           onClick={() =>
             track("Demo Launch", { demo: handle, mode: "mobile-tab" })
           }
-          className="flex flex-col items-center gap-3 px-6 py-14 text-center lg:hidden"
+          className="on-cobalt flex flex-col items-start gap-3 bg-cobalt px-6 py-10 text-paper lg:hidden"
         >
-          <span className="flex size-12 items-center justify-center rounded-full border border-brand/40 bg-brand/10">
-            <ArrowUpRight className="size-5 text-brand" />
-          </span>
-          <span className="font-mono text-xs tracking-[0.2em] text-subtle uppercase">
+          <span className="flex items-start gap-2 font-gothic text-5xl leading-[0.9] uppercase">
             Open the demo in a new tab
+            <ArrowUpRight aria-hidden className="mt-1 size-8 shrink-0" />
           </span>
-          <span className="max-w-xs text-sm text-faint">
+          <span className="max-w-xs text-[15px] leading-snug text-mist">
             It is a desktop dashboard, so it needs a wider screen than this one.
           </span>
         </a>
       </div>
 
-      <figcaption className="mt-3 font-mono text-xs leading-relaxed text-faint">
+      <figcaption className="mt-3 max-w-[80ch] font-geist-mono text-xs leading-relaxed text-ink-soft">
         {note}
       </figcaption>
     </figure>
