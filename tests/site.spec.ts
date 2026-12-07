@@ -66,7 +66,10 @@ test.describe("home", () => {
   }) => {
     await page.goto("/");
 
-    const resume = page.getByRole("link", { name: /résumé/i });
+    // The hero carries a résumé link too; this test is about the contact one.
+    const resume = page
+      .locator("#contact")
+      .getByRole("link", { name: /résumé/i });
     await expect(resume).toBeVisible();
     await expect(resume).toHaveAttribute("href", "/Eitan-Rafael-Resume.pdf");
     await expect(resume).toHaveAttribute("download", "");

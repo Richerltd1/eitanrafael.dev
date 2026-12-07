@@ -10,7 +10,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Search } from "lucide-react";
+import { Search, TrendingUp } from "lucide-react";
+import { HealthIcon } from "@/components/demo/health-icon";
+import { KpiTile, Sparkline } from "@/components/demo/kpi-tile";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -43,47 +45,29 @@ import {
   operations,
   prev7,
   successRateDeltaPp,
+  successSeries,
   worstOffenders,
   type Automation,
   type Health,
 } from "./_data/fixtures";
 
-/** Every state carries a glyph as well as a colour — never colour alone. */
-const HEALTH: Record<Health, { glyph: string; tone: string; label: string }> = {
-  healthy: { glyph: "●", tone: "text-healthy", label: "healthy" },
-  warning: { glyph: "▲", tone: "text-warn", label: "degraded" },
-  failing: { glyph: "✕", tone: "text-fault", label: "failing" },
+/** Every state carries an icon shape as well as a colour (see HealthIcon). */
+const HEALTH: Record<Health, { label: string; bar: string }> = {
+  healthy: { label: "healthy", bar: "bg-healthy" },
+  warning: { label: "degraded", bar: "bg-warn" },
+  failing: { label: "failing", bar: "bg-fault" },
 };
+
+/** Signed number with a true minus sign, for deltas. */
+function signed(n: number, digits: number) {
+  return `${n < 0 ? "\u2212" : "+"}${Math.abs(n).toFixed(digits)}`;
+}
 
 const HEALTH_FILTERS: { key: Health; count: number }[] = [
   { key: "healthy", count: estate.healthy },
   { key: "warning", count: estate.warning },
   { key: "failing", count: estate.failing },
 ];
-
-function Kpi({
-  label,
-  value,
-  hint,
-  tone = "text-fg",
-}: {
-  label: string;
-  value: string;
-  hint?: React.ReactNode;
-  tone?: string;
-}) {
-  return (
-    <div className="rounded-xl border border-ink-800 bg-ink-900 px-4 py-3.5">
-      <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
-        {label}
-      </p>
-      <p className={`mt-2 font-mono text-2xl ${tone}`}>{value}</p>
-      {hint && (
-        <p className="mt-1 font-mono text-[11px] text-faint">{hint}</p>
-      )}
-    </div>
-  );
-}
 
 export default function CommandCenterDemo() {
   const [query, setQuery] = useState("");
@@ -111,21 +95,24 @@ export default function CommandCenterDemo() {
   }));
 
   const overspend = estate.opsConsumed / estate.opsPlan;
+  const planShare = 100 / overspend;
 
   return (
     <>
       {/* Top bar. The synthetic-data badge lives here permanently — hard
           constraint, never hidden behind a menu. */}
-      <div className="flex h-14 shrink-0 flex-wrap items-center gap-3 border-b border-ink-800 bg-ink-900 px-6">
+      <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink-800 bg-ink-900 px-6 py-2.5">
         <div className="flex items-baseline gap-3">
           <h1 className="text-sm font-semibold tracking-tight">
             Automation health
           </h1>
-          <p className="font-mono text-xs text-faint">Richer LTD · production</p>
+          <p className="font-mono text-xs text-faint">
+            Richer LTD · production
+          </p>
         </div>
 
         {/* Health counters double as filters. */}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {HEALTH_FILTERS.map(({ key, count }) => {
             const meta = HEALTH[key];
             const on = health === key;
@@ -135,15 +122,13 @@ export default function CommandCenterDemo() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setHealth(on ? "all" : key)}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ${
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] whitespace-nowrap transition-colors ${
                   on
                     ? "border-brand bg-ink-800 text-fg"
                     : "border-ink-700 text-subtle hover:border-ink-600 hover:text-fg"
                 }`}
               >
-                <span aria-hidden className={meta.tone}>
-                  {meta.glyph}
-                </span>
+                <HealthIcon health={key} />
                 {count} {meta.label}
               </button>
             );
@@ -151,7 +136,7 @@ export default function CommandCenterDemo() {
           {/* Squared and borderless: on this site a bordered rounded-full pill
               is a *button*, so the badge had to stop wearing that shape. Mono,
               10px, uppercase and always-visible per the spec. */}
-          <span className="rounded-sm bg-ink-800 px-2 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
+          <span className="rounded-sm bg-ink-800 px-2 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle whitespace-nowrap uppercase">
             Synthetic data
           </span>
         </div>
@@ -167,58 +152,128 @@ export default function CommandCenterDemo() {
 
           <TabsContent value="overview" className="mt-6 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <Kpi
-                label="Monitored"
-                value={String(estate.total)}
-                hint={`${estate.dependencies} inferred dependencies`}
-              />
-              <Kpi
-                label="Success rate, 7d"
+              <KpiTile
+                label="Success rate, last 7 days"
                 value={`${last7.successPct.toFixed(2)}%`}
-                tone="text-fg"
-                hint={
-                  <span className="text-warn">
-                    ▼ {Math.abs(successRateDeltaPp).toFixed(3)}pp vs{" "}
-                    {prev7.successPct.toFixed(2)}%
-                  </span>
-                }
+                delta={`${signed(successRateDeltaPp, 2)} pt`}
+                direction="down"
+                tone="bad"
+                series={successSeries}
+                caption={`vs ${prev7.successPct.toFixed(2)}%`}
               />
-              <Kpi
-                label="Hours reclaimed / wk"
-                value={String(operations.hoursReclaimedPerWeek)}
-                tone="text-healthy"
-                hint={
-                  <span className="text-healthy">
-                    ▲ {operations.hoursReclaimedDeltaPct}%
-                  </span>
-                }
+              <KpiTile
+                label="Hours reclaimed per week"
+                value={`${operations.hoursReclaimedPerWeek}h`}
+                delta={`${signed(operations.hoursReclaimedDeltaPct, 1)}%`}
+                direction="up"
+                tone="good"
+                series={operations.weekly.hoursReclaimed}
+                caption="vs last week"
               />
-              <Kpi
-                label="Mean time to detect"
+              <KpiTile
+                label="Mean time to detect a failure"
                 value={`${operations.meanTimeToDetectMinutes}m`}
-                tone="text-healthy"
-                hint={`was ${operations.meanTimeToDetectBeforeMinutes}m before this tool`}
+                delta={`${signed(
+                  (operations.meanTimeToDetectMinutes /
+                    operations.meanTimeToDetectBeforeMinutes -
+                    1) *
+                    100,
+                  1,
+                )}%`}
+                direction="down"
+                tone="good"
+                series={operations.weekly.meanTimeToDetect}
+                caption={`from ${operations.meanTimeToDetectBeforeMinutes}m at launch`}
+              />
+              <KpiTile
+                label="Mean time to resolve"
+                value={`${operations.meanTimeToResolveMinutes}m`}
+                delta={`${signed(operations.meanTimeToResolveDeltaPct, 1)}%`}
+                direction="up"
+                tone="bad"
+                series={operations.weekly.meanTimeToResolve}
+                caption="vs last week"
+                note="The easy failures are gone; the ones left take longer."
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Kpi
-                label="Mean time to resolve"
-                value={`${operations.meanTimeToResolveMinutes}m`}
-                tone="text-warn"
-                hint={
-                  <span className="text-warn">
-                    ▲ {operations.meanTimeToResolveDeltaPct}% — the failures
-                    left are the hard ones
+            <div className="grid gap-3 lg:grid-cols-2">
+              <div className="rounded-lg border border-border bg-card px-4 py-3.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    Monitored automations
+                  </p>
+                  <p className="font-mono text-[11px] text-faint">
+                    {estate.dependencies} inferred dependencies
+                  </p>
+                </div>
+                <p className="mt-3 font-mono text-2xl leading-none tabular-nums">
+                  {estate.total}
+                </p>
+                <div
+                  aria-hidden
+                  className="mt-4 flex h-1.5 gap-0.5 overflow-hidden rounded-full"
+                >
+                  {HEALTH_FILTERS.map(({ key, count }) => (
+                    <div
+                      key={key}
+                      className={HEALTH[key].bar}
+                      style={{ width: `${(count / estate.total) * 100}%` }}
+                    />
+                  ))}
+                </div>
+                <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-subtle">
+                  {HEALTH_FILTERS.map(({ key, count }) => (
+                    <li key={key} className="flex items-center gap-1.5">
+                      <HealthIcon health={key} className="size-3" />
+                      {count} {HEALTH[key].label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="rounded-lg border border-border bg-card px-4 py-3.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    Make operations this month
+                  </p>
+                  <p className="flex items-center gap-1.5 font-mono text-[11px] text-fault">
+                    <TrendingUp aria-hidden className="size-3.5" />
+                    {overspend.toFixed(1)}× the plan
+                  </p>
+                </div>
+                <div className="mt-3 flex items-end justify-between gap-3">
+                  <p className="font-mono text-2xl leading-none tabular-nums">
+                    {(estate.opsConsumed / 1_000_000).toFixed(2)}M
+                  </p>
+                  <Sparkline
+                    series={operations.weekly.opsMillions}
+                    tone="bad"
+                  />
+                </div>
+                <div aria-hidden className="relative mt-4 h-1.5">
+                  <div
+                    className="absolute inset-y-0 left-0 rounded-l-full bg-ink-600"
+                    style={{ width: `${planShare}%` }}
+                  />
+                  <div
+                    className="absolute inset-y-0 right-0 rounded-r-full bg-fault"
+                    style={{ left: `calc(${planShare}% + 2px)` }}
+                  />
+                </div>
+                <div className="relative mt-2 h-4 font-mono text-[10px] text-faint">
+                  <span className="absolute left-0">0</span>
+                  <span
+                    className="absolute -translate-x-1/2 text-subtle"
+                    style={{ left: `${planShare}%` }}
+                  >
+                    plan {(estate.opsPlan / 1_000_000).toFixed(0)}M
                   </span>
-                }
-              />
-              <Kpi
-                label="Ops consumed"
-                value={`${(estate.opsConsumed / 1000).toFixed(0)}k`}
-                tone="text-fault"
-                hint={`${overspend.toFixed(1)}× the plan allowance`}
-              />
+                  <span className="absolute right-0">
+                    {(estate.opsConsumed / 1_000_000).toFixed(2)}M
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div className="rounded-xl border border-ink-800 bg-ink-900 p-5">
@@ -226,8 +281,9 @@ export default function CommandCenterDemo() {
                 <h2 className="text-sm font-medium">
                   Error rate, last 14 days
                 </h2>
-                <span className="ml-auto font-mono text-xs text-fault">
-                  ✕ spike from Questionnaire intake, Aug 4
+                <span className="ml-auto flex items-center gap-1.5 font-mono text-xs text-fault">
+                  <HealthIcon health="failing" />
+                  Spike from Questionnaire intake, Aug 4
                 </span>
               </div>
               <div className="mt-5 h-56">
@@ -240,12 +296,17 @@ export default function CommandCenterDemo() {
                           stopColor="#FF6F5E"
                           stopOpacity={0.35}
                         />
-                        <stop offset="100%" stopColor="#FF6F5E" stopOpacity={0} />
+                        <stop
+                          offset="100%"
+                          stopColor="#FF6F5E"
+                          stopOpacity={0}
+                        />
                       </linearGradient>
                     </defs>
                     <CartesianGrid stroke="#171C24" vertical={false} />
                     <XAxis
                       dataKey="day"
+                      minTickGap={18}
                       stroke="#737A86"
                       tick={{ fontSize: 10, fontFamily: "monospace" }}
                       tickLine={false}
@@ -288,23 +349,34 @@ export default function CommandCenterDemo() {
                 Worst offenders, last 24 hours
               </h2>
               <ul className="mt-4 space-y-2.5">
-                {worstOffenders.map((a) => {
-                  const meta = HEALTH[a.health];
-                  return (
-                    <li key={a.id} className="flex items-center gap-3">
-                      <span aria-hidden className={`font-mono text-xs ${meta.tone}`}>
-                        {meta.glyph}
-                      </span>
+                {worstOffenders.map((a) => (
+                  <li
+                    key={a.id}
+                    className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[auto_minmax(0,14rem)_minmax(0,1fr)_auto]"
+                  >
+                    <HealthIcon health={a.health} />
+                    <span className="flex min-w-0 items-baseline gap-2">
                       <span className="truncate text-xs">{a.name}</span>
-                      <span className="font-mono text-[10px] text-faint">
+                      <span className="shrink-0 font-mono text-[10px] text-faint">
                         {a.platform}
                       </span>
-                      <span className="ml-auto font-mono text-xs text-fault">
-                        {a.errors24h}
-                      </span>
-                    </li>
-                  );
-                })}
+                    </span>
+                    <span
+                      aria-hidden
+                      className="col-span-3 col-start-1 h-1 rounded-full bg-ink-800 sm:col-span-1 sm:col-start-auto"
+                    >
+                      <span
+                        className="block h-full rounded-full bg-fault/70"
+                        style={{
+                          width: `${(a.errors24h / worstOffenders[0].errors24h) * 100}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="col-start-3 row-start-1 text-right font-mono text-xs text-fault tabular-nums sm:col-start-auto sm:row-start-auto">
+                      {a.errors24h}
+                    </span>
+                  </li>
+                ))}
               </ul>
             </div>
           </TabsContent>
@@ -345,7 +417,9 @@ export default function CommandCenterDemo() {
                     data-slot="select-value"
                     className="flex flex-1 capitalize"
                   >
-                    {health === "all" ? "All health" : HEALTH[health as Health].label}
+                    {health === "all"
+                      ? "All health"
+                      : HEALTH[health as Health].label}
                   </span>
                 </SelectTrigger>
                 <SelectContent>
@@ -413,9 +487,7 @@ export default function CommandCenterDemo() {
                         </TableCell>
                         <TableCell>
                           <span className="flex items-center gap-1.5 font-mono text-[11px]">
-                            <span aria-hidden className={meta.tone}>
-                              {meta.glyph}
-                            </span>
+                            <HealthIcon health={a.health} />
                             <span className="text-subtle">{meta.label}</span>
                           </span>
                         </TableCell>
@@ -453,7 +525,7 @@ export default function CommandCenterDemo() {
               No platform declares these relationships. Each edge is inferred
               from what an automation reads and writes, so selecting a node
               shows the chain that fails with it. Inference can be wrong, so
-              every edge carries its evidence and can be marked incorrect —
+              every edge carries its evidence and can be marked incorrect,
               which removes it from every impact chain above it.
             </p>
             <DependencyMap />

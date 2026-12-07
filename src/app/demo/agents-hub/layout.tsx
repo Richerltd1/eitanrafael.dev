@@ -49,9 +49,10 @@ export default function AgentsHubLayout({
             </p>
             {["WhatsApp Business API", "Supabase", "Langfuse"].map((s) => (
               <div key={s} className="flex items-center gap-2">
-                <span aria-hidden className="font-mono text-[10px] text-healthy">
-                  ●
-                </span>
+                <span
+                  aria-hidden
+                  className="size-1.5 shrink-0 rounded-full bg-healthy"
+                />
                 <span className="font-mono text-[11px] text-subtle" dir="ltr">
                   {s}
                 </span>

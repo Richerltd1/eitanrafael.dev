@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight, Play } from "lucide-react";
 import { DemoFrame } from "@/components/demo-frame";
 import { Reveal } from "@/components/reveal";
 import { getProject, projects } from "@/lib/projects";
@@ -28,12 +28,15 @@ export async function generateMetadata({
   };
 }
 
-/** Section kicker. Accent + mono, matching the home page's rhythm. */
-function Kicker({ children }: { children: React.ReactNode }) {
+/** Section heading. A real heading, not a mono kicker: the four sections are
+ *  the case study's outline, and screen readers and skimmers both navigate by
+ *  them. The brand tick keeps the accent the kickers used to carry. */
+function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-mono text-xs tracking-[0.15em] text-brand uppercase">
+    <h2 className="flex items-center gap-3 text-xl font-semibold tracking-tight text-fg md:text-2xl">
+      <span aria-hidden className="h-4 w-0.5 rounded-full bg-brand" />
       {children}
-    </p>
+    </h2>
   );
 }
 
@@ -98,19 +101,31 @@ export default async function WorkPage({
 
           <dl className="mt-8 flex flex-wrap gap-x-12 gap-y-5">
             {project.scale.map((stat) => (
-              <div key={stat.label}>
-                <dd className="font-mono text-2xl text-fg">{stat.value}</dd>
-                <dt className="font-mono text-xs text-faint">{stat.label}</dt>
+              <div key={stat.label} className="flex flex-col-reverse">
+                <dt className="mt-1 font-mono text-xs text-faint">
+                  {stat.label}
+                </dt>
+                <dd className="font-mono text-2xl text-fg tabular-nums">
+                  {stat.value}
+                </dd>
               </div>
             ))}
           </dl>
+
+          <a
+            href="#demo"
+            className="mt-10 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 font-mono text-sm font-medium text-ink-950 transition-colors hover:bg-fg"
+          >
+            <Play aria-hidden className="size-3.5 fill-ink-950" />
+            Run the demo
+          </a>
         </section>
 
         <section
           data-reveal
           className={`border-t border-ink-800 py-14 ${REVEAL}`}
         >
-          <Kicker>The problem</Kicker>
+          <SectionHeading>The problem</SectionHeading>
           <p className="mt-6 text-lg leading-relaxed text-subtle">
             {project.problem}
           </p>
@@ -126,7 +141,7 @@ export default async function WorkPage({
           data-reveal
           className={`border-t border-ink-800 py-14 ${REVEAL}`}
         >
-          <Kicker>What I built</Kicker>
+          <SectionHeading>What I built</SectionHeading>
           <ul className="mt-6 space-y-4">
             {project.build.map((item) => (
               <li
@@ -145,37 +160,51 @@ export default async function WorkPage({
 
         {/* The section that actually demonstrates engineering judgement, so it
             carries more visual weight than the prose around it. */}
-        <section data-reveal className={`py-14 ${REVEAL}`}>
-          <div className="rounded-xl border border-ink-700 bg-ink-900 p-7 md:p-9">
-            <Kicker>The hard part</Kicker>
-            <h2 className="mt-5 text-xl font-semibold tracking-tight text-fg md:text-2xl">
+        <section
+          data-reveal
+          className={`border-t border-ink-800 py-14 ${REVEAL}`}
+        >
+          <SectionHeading>The hard part</SectionHeading>
+          <figure className="mt-6 rounded-xl border border-ink-700 bg-ink-900 p-7 md:p-9">
+            <p className="text-2xl leading-snug font-semibold tracking-[-0.015em] text-balance text-fg md:text-3xl">
               {project.hardPart.title}
-            </h2>
-            <p className="mt-4 text-lg leading-relaxed text-subtle">
+            </p>
+            <p className="mt-5 text-lg leading-relaxed text-subtle">
               {project.hardPart.body}
             </p>
-          </div>
+          </figure>
         </section>
 
         <section
           data-reveal
           className={`border-t border-ink-800 py-14 ${REVEAL}`}
         >
-          <Kicker>Outcome</Kicker>
+          <SectionHeading>Outcome</SectionHeading>
           <p className="mt-6 text-lg leading-relaxed text-subtle">
             {project.outcome}
           </p>
         </section>
 
-        <nav className="flex flex-wrap gap-x-8 gap-y-3 border-t border-ink-800 py-12 font-mono text-sm">
+        <nav
+          aria-label="Other systems"
+          className="grid gap-3 border-t border-ink-800 py-12 sm:grid-cols-2"
+        >
           {others.map((p) => (
             <Link
               key={p.slug}
               href={`/work/${p.slug}`}
-              className="group flex items-center gap-2 text-subtle transition-colors hover:text-brand"
+              className="group flex flex-col gap-2 rounded-xl border border-ink-800 p-5 no-underline transition-colors hover:border-ink-600 hover:bg-ink-900"
             >
-              <span aria-hidden className="size-1.5 rounded-full bg-brand" />
-              {p.name}
+              <span className="font-mono text-xs text-faint">
+                /work/{p.slug}
+              </span>
+              <span className="flex items-center justify-between gap-3 font-semibold tracking-tight text-fg transition-colors group-hover:text-brand">
+                {p.name}
+                <ArrowRight
+                  aria-hidden
+                  className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                />
+              </span>
             </Link>
           ))}
         </nav>

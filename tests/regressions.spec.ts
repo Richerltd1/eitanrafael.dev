@@ -84,7 +84,7 @@ test.describe("regressions", () => {
         .getAttribute("content");
 
     expect(await og("title")).toContain("Eitan Rafael");
-    expect(await og("image")).toMatch(/^https:\/\/eitanrafael\.dev\/.+/);
+    expect(await og("image")).toMatch(/^https:\/\/eitanrafael\.vercel\.app\/.+/);
     await expect(
       page.locator('meta[name="twitter:card"]').first(),
     ).toHaveAttribute("content", "summary_large_image");

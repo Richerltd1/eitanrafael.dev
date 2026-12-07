@@ -11,7 +11,20 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Play, UserRound } from "lucide-react";
+import {
+  CircleCheck,
+  CircleDashed,
+  CircleMinus,
+  CirclePause,
+  CircleX,
+  Clock,
+  Headset,
+  Languages,
+  Play,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
+import { KpiTile } from "@/components/demo/kpi-tile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,26 +44,23 @@ import {
   type AgentStatus,
   type ThreadStatus,
 } from "./_data/fixtures";
+import { NOTES } from "./_data/notes";
 
-/** כל סטטוס נושא גליף ולא רק צבע — נגישות לעיוורי צבעים. */
-const STATUS: Record<ThreadStatus, { glyph: string; cls: string }> = {
-  "handed-off": {
-    glyph: "●",
-    cls: "border-healthy/30 bg-healthy/10 text-healthy",
+/** כל סטטוס נושא צורת אייקון ולא רק צבע — נגישות לעיוורי צבעים. */
+const HEALTHY = "border-healthy/30 bg-healthy/10 text-healthy";
+const WARN = "border-warn/30 bg-warn/10 text-warn";
+const STATUS: Record<ThreadStatus, { Icon: LucideIcon; cls: string }> = {
+  "handed-off": { Icon: CircleCheck, cls: HEALTHY },
+  "meeting-booked": { Icon: CircleCheck, cls: HEALTHY },
+  qualifying: { Icon: CircleDashed, cls: WARN },
+  disqualified: {
+    Icon: CircleMinus,
+    cls: "border-ink-700 bg-ink-800 text-subtle",
   },
-  "meeting-booked": {
-    glyph: "●",
-    cls: "border-healthy/30 bg-healthy/10 text-healthy",
-  },
-  qualifying: { glyph: "▲", cls: "border-warn/30 bg-warn/10 text-warn" },
-  disqualified: { glyph: "–", cls: "border-ink-700 bg-ink-800 text-subtle" },
-  escalated: {
-    glyph: "●",
-    cls: "border-healthy/30 bg-healthy/10 text-healthy",
-  },
-  awaiting: { glyph: "▲", cls: "border-warn/30 bg-warn/10 text-warn" },
-  retained: { glyph: "●", cls: "border-healthy/30 bg-healthy/10 text-healthy" },
-  churned: { glyph: "✕", cls: "border-fault/30 bg-fault/10 text-fault" },
+  escalated: { Icon: CircleCheck, cls: HEALTHY },
+  awaiting: { Icon: Clock, cls: WARN },
+  retained: { Icon: CircleCheck, cls: HEALTHY },
+  churned: { Icon: CircleX, cls: "border-fault/30 bg-fault/10 text-fault" },
 };
 
 /** ink-600 for inactive stages, accent for the live one — the funnel is not
@@ -65,6 +75,9 @@ export default function AgentsHubDemo() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [threadId, setThreadId] = useState("t-1");
   const [revealed, setRevealed] = useState<number | null>(null);
+  // English notes are on by default: most reviewers of this demo do not read
+  // Hebrew, and the transcript is the most persuasive thing in it.
+  const [notesOn, setNotesOn] = useState(true);
   const reducedMotion = usePrefersReducedMotion();
 
   const visibleThreads = useMemo(
@@ -104,6 +117,7 @@ export default function AgentsHubDemo() {
 
   const shown =
     revealed === null ? thread.messages : thread.messages.slice(0, revealed);
+  const notes = notesOn ? (NOTES[thread.id] ?? {}) : {};
 
   return (
     <>
@@ -158,35 +172,38 @@ export default function AgentsHubDemo() {
                       }}
                       className="w-full px-4 pt-3.5 text-right"
                     >
-                    <div className="flex items-start gap-2">
-                      <span
-                        aria-hidden
-                        className={`mt-0.5 font-mono text-[11px] ${
-                          status === "active" ? "text-healthy" : "text-warn"
-                        }`}
+                      <div className="flex items-start gap-2">
+                        {status === "active" ? (
+                          <CircleCheck
+                            aria-hidden
+                            className="mt-0.5 size-3.5 shrink-0 text-healthy"
+                          />
+                        ) : (
+                          <CirclePause
+                            aria-hidden
+                            className="mt-0.5 size-3.5 shrink-0 text-warn"
+                          />
+                        )}
+                        <span className="text-sm leading-tight font-medium text-fg">
+                          {a.name}
+                        </span>
+                        <span
+                          className={`ms-auto shrink-0 font-mono text-[10px] ${
+                            status === "active" ? "text-healthy" : "text-warn"
+                          }`}
+                        >
+                          {status === "active" ? "פעיל" : "מושהה"}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                        {a.purpose}
+                      </p>
+                      <p
+                        className="mt-2 font-mono text-[10px] text-muted-foreground"
+                        dir="ltr"
                       >
-                        {status === "active" ? "●" : "▲"}
-                      </span>
-                      <span className="text-sm leading-tight font-medium text-fg">
-                        {a.name}
-                      </span>
-                      <span
-                        className={`ms-auto shrink-0 font-mono text-[10px] ${
-                          status === "active" ? "text-healthy" : "text-warn"
-                        }`}
-                      >
-                        {status === "active" ? "פעיל" : "מושהה"}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-                      {a.purpose}
-                    </p>
-                    <p
-                      className="mt-2 font-mono text-[10px] text-muted-foreground"
-                      dir="ltr"
-                    >
-                      {a.waNumber} · {a.model}
-                    </p>
+                        {a.waNumber} · {a.model}
+                      </p>
                     </button>
                     <div className="mx-4 mt-3 flex items-center justify-between border-t border-border py-2.5">
                       <span className="font-mono text-[11px] text-muted-foreground">
@@ -256,7 +273,9 @@ export default function AgentsHubDemo() {
                     >
                       <div className="flex items-center gap-2">
                         <UserRound className="size-3 text-muted-foreground" />
-                        <span className="text-xs font-medium">{t.leadName}</span>
+                        <span className="text-xs font-medium">
+                          {t.leadName}
+                        </span>
                         <span className="mr-auto font-mono text-[10px] text-muted-foreground">
                           {t.lastAt}
                         </span>
@@ -265,9 +284,10 @@ export default function AgentsHubDemo() {
                         variant="outline"
                         className={`flex w-fit items-center gap-1.5 text-[10px] ${STATUS[t.status].cls}`}
                       >
-                        <span aria-hidden className="font-mono">
-                          {STATUS[t.status].glyph}
-                        </span>
+                        {(() => {
+                          const { Icon } = STATUS[t.status];
+                          return <Icon aria-hidden className="size-3" />;
+                        })()}
                         {THREAD_STATUS_LABEL[t.status]}
                       </Badge>
                     </button>
@@ -286,6 +306,19 @@ export default function AgentsHubDemo() {
                       {thread.waNumber}
                     </p>
                   </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-pressed={notesOn}
+                    onClick={() => setNotesOn((v) => !v)}
+                    className={`mr-auto h-7 gap-1.5 px-2.5 font-mono text-[10px] ${
+                      notesOn ? "border-brand/40 text-brand" : ""
+                    }`}
+                    dir="ltr"
+                  >
+                    <Languages className="size-3" />
+                    English notes
+                  </Button>
                   {/* Timed playback is motion for its own sake, so it is not
                       offered at all when reduced motion is requested — the
                       full transcript is already on screen. */}
@@ -293,7 +326,7 @@ export default function AgentsHubDemo() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="mr-auto h-7 gap-1.5 px-2.5 font-mono text-[10px]"
+                      className="h-7 gap-1.5 px-2.5 font-mono text-[10px]"
                       onClick={() => setRevealed(0)}
                     >
                       <Play className="size-3" />
@@ -306,18 +339,26 @@ export default function AgentsHubDemo() {
                   {shown.map((m, i) =>
                     m.from === "system" ? (
                       /* רגע ההעברה לאדם — שורת מפריד ברוחב מלא, לא בועה. */
-                      <div key={i} className="flex items-center gap-3 py-1">
-                        <span className="h-px flex-1 bg-ink-800" />
-                        <span className="flex items-center gap-2 rounded-full border border-warn/30 bg-warn/10 px-3 py-1 font-mono text-[10px] text-warn">
-                          <span aria-hidden>▲</span>
-                          {m.text}
-                        </span>
-                        <span className="h-px flex-1 bg-ink-800" />
+                      <div key={i} className="py-1">
+                        <div className="flex items-center gap-3">
+                          <span className="h-px flex-1 bg-ink-800" />
+                          <span className="flex items-center gap-2 rounded-full border border-warn/30 bg-warn/10 px-3 py-1 font-mono text-[10px] text-warn">
+                            <Headset aria-hidden className="size-3" />
+                            {m.text}
+                          </span>
+                          <span className="h-px flex-1 bg-ink-800" />
+                        </div>
+                        {notes[i] && (
+                          <Note
+                            text={notes[i]}
+                            className="mt-1.5 justify-center"
+                          />
+                        )}
                       </div>
                     ) : (
                       <div
                         key={i}
-                        className={`flex ${m.from === "agent" ? "justify-start" : "justify-end"}`}
+                        className={`flex flex-col ${m.from === "agent" ? "items-start" : "items-end"}`}
                       >
                         <div
                           className={`max-w-[78%] rounded-lg px-3 py-2 text-[13px] leading-relaxed text-fg ${
@@ -334,6 +375,13 @@ export default function AgentsHubDemo() {
                             {m.at}
                           </span>
                         </div>
+                        {notes[i] && (
+                          <Note
+                            text={notes[i]}
+                            muted={m.from !== "agent"}
+                            className="mt-1.5 max-w-[78%]"
+                          />
+                        )}
                       </div>
                     ),
                   )}
@@ -343,6 +391,45 @@ export default function AgentsHubDemo() {
           </TabsContent>
 
           <TabsContent value="metrics" className="mt-6 space-y-5">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <KpiTile
+                label="זמן תגובה ראשונה (חציון)"
+                value="41s"
+                delta="−6s"
+                direction="down"
+                tone="good"
+                series={[58, 56, 52, 50, 47, 44, 41]}
+                caption="מול שבוע שעבר"
+              />
+              <KpiTile
+                label="שיחות שהסתיימו בלי נציג"
+                value="68%"
+                delta="+3.1 pt"
+                direction="up"
+                tone="good"
+                series={[61, 62, 64, 63, 65, 65, 68]}
+                caption="מול שבוע שעבר"
+              />
+              <KpiTile
+                label="העברה לנציג"
+                value="17.6%"
+                delta="±0.1 pt"
+                direction="flat"
+                tone="flat"
+                series={[17.9, 17.4, 17.8, 17.5, 17.7, 17.5, 17.6]}
+                caption="יציב"
+              />
+              <KpiTile
+                label="מפגישה לעסקה"
+                value="29.4%"
+                delta="−1.5 pt"
+                direction="down"
+                tone="bad"
+                series={[31.8, 32.4, 31.2, 30.9, 31.1, 30.2, 29.4]}
+                caption="מול שבוע שעבר"
+              />
+            </div>
+
             <div className="grid gap-3 sm:grid-cols-4">
               {funnel.map((f, i) => (
                 <div
@@ -360,8 +447,8 @@ export default function AgentsHubDemo() {
                   </p>
                   {i > 0 && (
                     <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-                      {((f.value / funnel[i - 1].value) * 100).toFixed(1)}% מהשלב
-                      הקודם
+                      {((f.value / funnel[i - 1].value) * 100).toFixed(1)}%
+                      מהשלב הקודם
                     </p>
                   )}
                 </div>
@@ -437,7 +524,11 @@ export default function AgentsHubDemo() {
                         fontSize: 11,
                       }}
                     />
-                    <Bar dataKey="messages" fill="#3fd6a8" radius={[3, 3, 0, 0]} />
+                    <Bar
+                      dataKey="messages"
+                      fill="#3fd6a8"
+                      radius={[3, 3, 0, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -446,5 +537,35 @@ export default function AgentsHubDemo() {
         </Tabs>
       </div>
     </>
+  );
+}
+
+/** One English annotation line under a Hebrew message. Left-to-right and
+ *  Latin on purpose: it is commentary for the reviewer, not part of the
+ *  conversation, and it must never read as if the lead saw it. */
+function Note({
+  text,
+  muted = false,
+  className = "",
+}: {
+  text: string;
+  muted?: boolean;
+  className?: string;
+}) {
+  return (
+    <p
+      dir="ltr"
+      lang="en"
+      data-note
+      className={`flex items-start gap-1.5 font-mono text-[10.5px] leading-snug ${
+        muted ? "text-faint" : "text-brand"
+      } ${className}`}
+    >
+      <span
+        aria-hidden
+        className={`mt-[5px] size-1 shrink-0 rounded-full ${muted ? "bg-faint" : "bg-brand"}`}
+      />
+      {text}
+    </p>
   );
 }

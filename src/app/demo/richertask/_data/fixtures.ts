@@ -9,18 +9,10 @@
 export type Priority = "High" | "Medium" | "Low";
 
 export type WeeklyStatus =
-  | "planned"
-  | "in_progress"
-  | "completed"
-  | "not_completed"
-  | "carried_over";
+  "planned" | "in_progress" | "completed" | "not_completed" | "carried_over";
 
 export type Department =
-  | "Marketing"
-  | "Sales"
-  | "AIT"
-  | "Community_Product"
-  | "Customer_Relations";
+  "Marketing" | "Sales" | "AIT" | "Community_Product" | "Customer_Relations";
 
 export type Person = {
   id: string;
@@ -1103,17 +1095,27 @@ export const throughputToDate: WeekStats[] = throughput.filter(
 );
 
 const currentStats = statsFor(CURRENT_WEEK);
+const previousStats = statsFor(WEEKS[0].start);
 
+/**
+ * מגמות לשונית "מגמות". לדמו אין היסטוריה, ולכן השבועות הקודמים הוצהרו;
+ * כל ערך שאפשר לגזור מהרשומות (גלגולים בשבוע שעבר ובשבוע הזה) נגזר, כדי
+ * שהכרטיס לא יסתור את הלוח. הסדר: מהישן לחדש.
+ */
 export const insights = {
   /** משימות שנסגרו במועד, מתוך אלה שנסגרו. */
-  onTimeCompletionPct: 74.1,
-  onTimeCompletionDeltaPp: 3.2,
-  /** גלגול משבוע לשבוע — המדד שזז בכיוון הלא נכון. */
-  carriedOverThisWeek: currentStats.carriedIn,
-  carriedOverDeltaPct: 18.0,
-  /** גיל ממוצע של משימה פתוחה, בימים. הוצהר ולא נגזר: אין תאריך יצירה
-   *  ברשומות הדמו. */
-  avgOpenAgeDays: 6.4,
-  /** סך הרשומות שהגיעו משבוע קודם — סימן לתכנון לא ריאלי. */
-  carriedTotal: WEEKLY_ENTRIES.filter((e) => e.carriedFrom).length,
+  onTimeSeries: [64.0, 66.8, 65.2, 69.5, 70.1, 70.9, 74.1],
+  /** גלגול לשבוע הזה — המדד שזז בכיוון הלא נכון. */
+  carriedInSeries: [
+    1,
+    2,
+    1,
+    1,
+    previousStats.carriedIn,
+    currentStats.carriedIn,
+  ],
+  /** גיל ממוצע של משימה פתוחה, בימים. הוצהר: אין תאריך יצירה ברשומות. */
+  openAgeSeries: [4.8, 5.1, 5.6, 5.4, 5.9, 6.1, 6.4],
+  /** אחוז השלמה של שבועות שנסגרו; האחרון הוא השבוע שעבר, נגזר. */
+  completionSeries: [62, 66, 63, 69, 72, previousStats.completionPct],
 } as const;

@@ -29,7 +29,10 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
   return (
     /* The case study is a narrow prose column, but these are dense desktop
        dashboards — the frame breaks out and centres on the viewport. */
-    <figure className="relative left-1/2 my-14 w-[min(1200px,92vw)] -translate-x-1/2">
+    <figure
+      id="demo"
+      className="relative left-1/2 my-14 w-[min(1200px,92vw)] -translate-x-1/2 scroll-mt-8"
+    >
       <div className="overflow-hidden rounded-xl border border-ink-800 bg-ink-900">
         {/* Address bar. Shows the real route, because it is the real route.
             Window dots are ink tones — status colours stay meaning-bearing. */}

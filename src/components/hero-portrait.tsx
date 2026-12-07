@@ -702,7 +702,7 @@ export function HeroPortrait() {
       >
         <div
           ref={frameRef}
-          className="relative min-h-[288px] overflow-hidden bg-ink-950 px-10 pt-14 pb-2 md:min-h-[384px]"
+          className="relative min-h-[288px] overflow-hidden bg-ink-950 px-10 pt-14 pb-2 md:min-h-[336px]"
           style={{
             clipPath:
               "polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px)",
@@ -741,7 +741,7 @@ export function HeroPortrait() {
           {missing ? (
             <div
               aria-hidden
-              className="relative h-72 w-56 md:h-96 md:w-72"
+              className="relative h-72 w-56 md:h-80 md:w-60"
               style={{
                 background:
                   "repeating-linear-gradient(45deg, rgba(201,241,88,0.06) 0 8px, transparent 8px 16px)",
@@ -772,7 +772,7 @@ export function HeroPortrait() {
                   im.src = src;
                 });
               }}
-              className="relative h-72 w-auto cursor-grab [image-rendering:pixelated] motion-safe:animate-bob md:h-96"
+              className="relative h-72 w-auto cursor-grab [image-rendering:pixelated] motion-safe:animate-bob md:h-80"
             />
           )}
           <div

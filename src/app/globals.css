@@ -233,17 +233,37 @@
   }
 }
 
-/* Film-grain overlay. Fixed and non-interactive; sits above the aurora blobs
-   and below content. Only on the marketing pages — the demos opt out via
-   .no-grain so dense dashboard type stays crisp. */
+/* Browser surfaces the design would otherwise leave to defaults. */
 @layer base {
-  body:not(.no-grain)::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    opacity: 0.05;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  html {
+    scrollbar-color: var(--color-ink-700) var(--color-ink-950);
+    scrollbar-width: thin;
+  }
+  * {
+    scrollbar-color: var(--color-ink-700) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-ink-700);
+    border: 2px solid var(--color-ink-950);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ink-600);
+  }
+  input,
+  textarea {
+    caret-color: var(--color-brand);
+  }
+  .tabular-nums,
+  dd,
+  td {
+    font-variant-numeric: tabular-nums;
   }
 }

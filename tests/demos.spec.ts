@@ -13,6 +13,11 @@ test.describe("command-center demo", () => {
     }
   });
 
+  test("overview shows trend tiles and the ops budget", async ({ page }) => {
+    await expect(page.getByText("Mean time to detect a failure")).toBeVisible();
+    await expect(page.getByText("Make operations this month")).toBeVisible();
+  });
+
   test("platform filter narrows the table", async ({ page }) => {
     await page.getByRole("tab", { name: "Automations" }).click();
 
@@ -134,6 +139,24 @@ test.describe("agents-hub demo", () => {
     await expect(page.getByText("נסגרה עסקה").first()).toBeVisible();
   });
 
+  test("English notes explain the Hebrew transcript and can be hidden", async ({
+    page,
+  }) => {
+    const toggle = page.getByRole("button", { name: /english notes/i });
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    const notes = page.locator("[data-note]");
+    expect(await notes.count()).toBeGreaterThan(0);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(notes).toHaveCount(0);
+  });
+
+  test("metrics tab leads with trend tiles", async ({ page }) => {
+    await page.getByRole("tab", { name: "מדדים" }).click();
+    await expect(page.getByText("זמן תגובה ראשונה (חציון)")).toBeVisible();
+  });
+
   test("is right-to-left", async ({ page }) => {
     await expect(page.locator("[dir=rtl]").first()).toBeAttached();
   });
@@ -149,6 +172,14 @@ test.describe("richertask demo", () => {
       "תכנון שבועי",
     );
     expect(await page.getByRole("checkbox").count()).toBeGreaterThan(5);
+  });
+
+  test("trends tab shows trend tiles and per-workspace completion", async ({
+    page,
+  }) => {
+    await page.getByRole("tab", { name: "מגמות" }).click();
+    await expect(page.getByText("משימות שגולגלו לשבוע הזה")).toBeVisible();
+    await expect(page.getByText("השלמה לפי סביבת עבודה")).toBeVisible();
   });
 
   test("both views switch", async ({ page }) => {

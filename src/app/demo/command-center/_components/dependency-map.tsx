@@ -12,7 +12,8 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { X } from "lucide-react";
+import { ArrowRight, TriangleAlert, X } from "lucide-react";
+import { HealthIcon } from "@/components/demo/health-icon";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import {
   downstreamOf,
@@ -30,11 +31,11 @@ const KIND_LABEL: Record<GraphNodeKind, string> = {
   outbound: "Outbound",
 };
 
-/** Glyph + colour, so state never depends on colour alone. */
-const HEALTH: Record<Health, { glyph: string; text: string; edge: string }> = {
-  healthy: { glyph: "●", text: "text-healthy", edge: "bg-healthy" },
-  warning: { glyph: "▲", text: "text-warn", edge: "bg-warn" },
-  failing: { glyph: "✕", text: "text-fault", edge: "bg-fault" },
+/** Icon shape + colour, so state never depends on colour alone. */
+const HEALTH: Record<Health, { edge: string }> = {
+  healthy: { edge: "bg-healthy" },
+  warning: { edge: "bg-warn" },
+  failing: { edge: "bg-fault" },
 };
 
 const nodeLabel = (id: string) =>
@@ -88,9 +89,7 @@ function ChainNode({ data }: NodeProps) {
       <Handle type="target" position={Position.Left} className="!bg-ink-600" />
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
-          <span aria-hidden className={`font-mono text-[10px] ${health.text}`}>
-            {health.glyph}
-          </span>
+          <HealthIcon health={d.health} className="size-3" />
           <span className="font-mono text-[9px] tracking-wider text-faint uppercase">
             {KIND_LABEL[d.kind]}
           </span>
@@ -196,7 +195,7 @@ export function DependencyMap() {
           // colour and stroke weight without it.
           animated: inChain && !reducedMotion,
           label: isDisputed
-            ? `▲ ${e.derivedFrom}`
+            ? `${e.derivedFrom} (disputed)`
             : inChain || touched || isPicked
               ? e.derivedFrom
               : undefined,
@@ -213,7 +212,8 @@ export function DependencyMap() {
             strokeWidth: isPicked || inChain ? 1.8 : 1.2,
             // A disputed edge is drawn but explicitly not trusted.
             strokeDasharray: isDisputed ? "4 4" : undefined,
-            opacity: selected && !inChain && !isDisputed && !isPicked ? 0.25 : 1,
+            opacity:
+              selected && !inChain && !isDisputed && !isPicked ? 0.25 : 1,
           },
         };
       }),
@@ -266,8 +266,9 @@ export function DependencyMap() {
       )}
 
       {disputed.size > 0 && (
-        <p className="absolute bottom-3 left-3 rounded-sm bg-ink-800 px-2 py-1 font-mono text-[10px] tracking-[0.14em] text-warn uppercase">
-          ▲ {disputed.size} edge{disputed.size === 1 ? "" : "s"} marked incorrect
+        <p className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-sm bg-ink-800 px-2 py-1 font-mono text-[10px] tracking-[0.14em] text-warn uppercase">
+          <TriangleAlert aria-hidden className="size-3" />
+          {disputed.size} edge{disputed.size === 1 ? "" : "s"} marked incorrect
         </p>
       )}
 
@@ -302,7 +303,10 @@ export function DependencyMap() {
               <>
                 <p className="mt-3 text-sm leading-snug font-medium text-fg">
                   {nodeLabel(pickedEdge.source)}{" "}
-                  <span className="text-faint">→</span>{" "}
+                  <ArrowRight
+                    aria-label="feeds"
+                    className="inline size-3.5 align-[-2px] text-faint"
+                  />{" "}
                   {nodeLabel(pickedEdge.target)}
                 </p>
                 <p className="mt-3 inline-block rounded-sm bg-ink-800 px-2 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
@@ -314,7 +318,10 @@ export function DependencyMap() {
 
                 {pickedEdge.weak && (
                   <p className="mt-3 flex gap-2 rounded-md border border-warn/30 bg-warn/10 px-3 py-2 font-mono text-[10px] leading-relaxed text-warn">
-                    <span aria-hidden>▲</span>
+                    <TriangleAlert
+                      aria-hidden
+                      className="mt-px size-3 shrink-0"
+                    />
                     Inferred from a shared key, not a declared reference. Edges
                     like this are the ones most likely to be wrong.
                   </p>
@@ -322,8 +329,9 @@ export function DependencyMap() {
 
                 {disputed.has(pickedEdge.id) ? (
                   <div className="mt-4 space-y-2">
-                    <p className="font-mono text-[10px] text-warn">
-                      ▲ Marked incorrect — excluded from impact chains
+                    <p className="flex items-center gap-1.5 font-mono text-[10px] text-warn">
+                      <TriangleAlert aria-hidden className="size-3 shrink-0" />
+                      Marked incorrect, excluded from impact chains
                     </p>
                     <button
                       type="button"
@@ -375,9 +383,10 @@ export function DependencyMap() {
                               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-ink-800"
                             >
                               {disputed.has(e.id) && (
-                                <span aria-hidden className="text-warn">
-                                  ▲
-                                </span>
+                                <TriangleAlert
+                                  aria-label="marked incorrect"
+                                  className="size-3 shrink-0 text-warn"
+                                />
                               )}
                               <span className="min-w-0 flex-1 truncate text-xs text-fg">
                                 {nodeLabel(e.target)}

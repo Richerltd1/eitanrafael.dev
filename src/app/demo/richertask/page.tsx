@@ -17,6 +17,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { KpiTile } from "@/components/demo/kpi-tile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,7 @@ import {
   WORKSPACES,
   completionRate,
   dayDate,
+  insights,
   deadlineDate,
   isOverdue,
   nextWeekOf,
@@ -84,6 +86,11 @@ function stamp(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
   return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** מספר עם סימן מינוס אמיתי, לשינויים. */
+function signed(n: number, digits: number): string {
+  return `${n < 0 ? "\u2212" : "+"}${Math.abs(n).toFixed(digits)}`;
 }
 
 function Ring({ pct }: { pct: number }) {
@@ -212,7 +219,11 @@ export default function RicherTaskDemo() {
       return [
         ...prev.map((e) =>
           e.id === id
-            ? { ...e, status: "carried_over" as WeeklyStatus, carriedTo: target }
+            ? {
+                ...e,
+                status: "carried_over" as WeeklyStatus,
+                carriedTo: target,
+              }
             : e,
         ),
         carried,
@@ -279,12 +290,37 @@ export default function RicherTaskDemo() {
 
   const counted = scoped.filter((e) => e.status !== "carried_over");
   const doneCount = counted.filter((e) => e.status === "completed").length;
-  const progressCount = counted.filter((e) => e.status === "in_progress").length;
-  const missedCount = counted.filter((e) => e.status === "not_completed").length;
+  const progressCount = counted.filter(
+    (e) => e.status === "in_progress",
+  ).length;
+  const missedCount = counted.filter(
+    (e) => e.status === "not_completed",
+  ).length;
   const overdueCount = scoped.filter(isOverdue).length;
   const movedOut = scoped.filter((e) => e.status === "carried_over");
   const arrived = scoped.filter((e) => e.carriedFrom !== undefined);
   const rate = completionRate(scoped);
+
+  const completionDelta =
+    insights.completionSeries.at(-1)! - insights.completionSeries.at(-2)!;
+
+  /** השלמה לפי סביבת עבודה לשבוע שנבחר — בלי מסננים, כדי שההשוואה תהיה הוגנת. */
+  const perWorkspace = useMemo(
+    () =>
+      WORKSPACES.map((ws) => {
+        const own = weekEntries.filter((e) => e.workspaceId === ws.id);
+        return {
+          ws,
+          total: own.filter((e) => e.status !== "carried_over").length,
+          done: own.filter((e) => e.status === "completed").length,
+          rolled: own.filter((e) => e.status === "carried_over").length,
+          pct: completionRate(own),
+        };
+      })
+        .filter((row) => row.total + row.rolled > 0)
+        .sort((a, b) => b.pct - a.pct),
+    [weekEntries],
+  );
 
   const perPerson = useMemo(() => {
     return PEOPLE.map((person) => {
@@ -329,7 +365,15 @@ export default function RicherTaskDemo() {
           a.day - b.day ||
           a.title.localeCompare(b.title, "he"),
       );
-  }, [entries, listWeek, workspaceId, projectId, priority, statusFilter, query]);
+  }, [
+    entries,
+    listWeek,
+    workspaceId,
+    projectId,
+    priority,
+    statusFilter,
+    query,
+  ]);
 
   const active = entries.find((e) => e.id === activeId) ?? null;
   const selectedWorkspace = workspaceById(workspaceId);
@@ -365,7 +409,10 @@ export default function RicherTaskDemo() {
               ? selectedWorkspace.departmentLabel
               : "כל המחלקות"}
           </Badge>
-          <span className="ms-auto font-mono text-[10.5px] text-faint" dir="ltr">
+          <span
+            className="ms-auto font-mono text-[10.5px] text-faint"
+            dir="ltr"
+          >
             {TODAY_LABEL}
           </span>
           {/* מרובע וללא מסגרת — צורת ה-pill המעוגלת שמורה לכפתורים. */}
@@ -391,7 +438,10 @@ export default function RicherTaskDemo() {
             >
               <ChevronRight className="size-3.5" />
             </Button>
-            <span className="min-w-28 text-center font-mono text-[12px]" dir="ltr">
+            <span
+              className="min-w-28 text-center font-mono text-[12px]"
+              dir="ltr"
+            >
               {weekRange(weekStart)}
             </span>
             <Button
@@ -503,6 +553,7 @@ export default function RicherTaskDemo() {
           <TabsList>
             <TabsTrigger value="board">לוח שבועי</TabsTrigger>
             <TabsTrigger value="list">כל המשימות</TabsTrigger>
+            <TabsTrigger value="trends">מגמות</TabsTrigger>
           </TabsList>
 
           {/* ------------------------------------------------------- board */}
@@ -848,9 +899,7 @@ export default function RicherTaskDemo() {
                   <span data-slot="select-value" className="flex flex-1">
                     {statusFilter === "all"
                       ? "כל הסטטוסים"
-                      : STATUS_LABEL[
-                          statusFilter as keyof typeof STATUS_LABEL
-                        ]}
+                      : STATUS_LABEL[statusFilter as keyof typeof STATUS_LABEL]}
                   </span>
                 </SelectTrigger>
                 <SelectContent dir="rtl" className="font-hebrew text-right">
@@ -972,6 +1021,113 @@ export default function RicherTaskDemo() {
                   )}
                 </TableBody>
               </Table>
+            </div>
+          </TabsContent>
+          <TabsContent value="trends" className="mt-3 space-y-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              <KpiTile
+                label="נסגרו במועד, מתוך המשימות שנסגרו"
+                value={`${insights.onTimeSeries.at(-1)}%`}
+                delta={`${signed(insights.onTimeSeries.at(-1)! - insights.onTimeSeries.at(-2)!, 1)} pt`}
+                direction="up"
+                tone="good"
+                series={insights.onTimeSeries}
+                caption="מול שבוע שעבר"
+              />
+              <KpiTile
+                label="משימות שגולגלו לשבוע הזה"
+                value={String(insights.carriedInSeries.at(-1))}
+                delta={signed(
+                  insights.carriedInSeries.at(-1)! -
+                    insights.carriedInSeries.at(-2)!,
+                  0,
+                )}
+                direction="up"
+                tone="bad"
+                series={insights.carriedInSeries}
+                caption="מול שבוע שעבר"
+              />
+              <KpiTile
+                label="גיל ממוצע של משימה פתוחה (ימים)"
+                value={String(insights.openAgeSeries.at(-1))}
+                delta={signed(
+                  insights.openAgeSeries.at(-1)! -
+                    insights.openAgeSeries.at(-2)!,
+                  1,
+                )}
+                direction="up"
+                tone="bad"
+                series={insights.openAgeSeries}
+                caption="ימים מול שבוע שעבר"
+              />
+              <KpiTile
+                label="אחוז השלמה, שבועות שנסגרו"
+                value={`${insights.completionSeries.at(-1)}%`}
+                delta={`${signed(completionDelta, 0)} pt`}
+                direction={
+                  completionDelta > 0
+                    ? "up"
+                    : completionDelta < 0
+                      ? "down"
+                      : "flat"
+                }
+                tone={
+                  completionDelta > 0
+                    ? "good"
+                    : completionDelta < 0
+                      ? "bad"
+                      : "flat"
+                }
+                series={insights.completionSeries}
+                caption="מול השבוע שלפניו"
+              />
+            </div>
+
+            <div className="rounded-lg border border-border bg-card px-4 py-3.5">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <p className="text-[12px] font-medium">השלמה לפי סביבת עבודה</p>
+                <p className="font-mono text-[10.5px] text-muted-foreground">
+                  {weekRange(weekStart)}
+                </p>
+              </div>
+              <ul className="mt-3 space-y-2.5">
+                {perWorkspace.map(({ ws, total, done, rolled, pct }) => (
+                  <li
+                    key={ws.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[12rem_minmax(0,1fr)_10rem]"
+                  >
+                    <span className="truncate text-[11.5px]">{ws.name}</span>
+                    <span
+                      aria-hidden
+                      className="col-span-2 row-start-2 h-1.5 overflow-hidden rounded-full bg-muted sm:col-span-1 sm:row-start-auto"
+                    >
+                      <span
+                        className={cn(
+                          "block h-full rounded-full",
+                          rateBar(pct),
+                        )}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </span>
+                    <span className="flex items-baseline justify-end gap-2 font-mono text-[10.5px] text-muted-foreground tabular-nums sm:w-40">
+                      <span className={rateTone(pct)}>{pct}%</span>
+                      <span dir="ltr">
+                        {done}/{total}
+                      </span>
+                      {rolled > 0 && (
+                        <span className="font-sans text-brand/80">
+                          {rolled} גולגלו
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+                {perWorkspace.length === 0 && (
+                  <li className="text-[11px] text-muted-foreground">
+                    אין משימות בשבוע הזה
+                  </li>
+                )}
+              </ul>
             </div>
           </TabsContent>
         </Tabs>

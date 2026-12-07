@@ -1,11 +1,12 @@
 import { Activity } from "lucide-react";
+import { HealthIcon } from "@/components/demo/health-icon";
 import { estate, platformBreakdown } from "./_data/fixtures";
 
-/** Status is never colour alone — each state carries its own glyph. */
+/** Status is never colour alone — each state carries its own icon shape. */
 const HEALTH_ROWS = [
-  { label: "healthy", glyph: "●", count: estate.healthy, tone: "text-healthy" },
-  { label: "degraded", glyph: "▲", count: estate.warning, tone: "text-warn" },
-  { label: "failing", glyph: "✕", count: estate.failing, tone: "text-fault" },
+  { label: "healthy", health: "healthy", count: estate.healthy },
+  { label: "degraded", health: "warning", count: estate.warning },
+  { label: "failing", health: "failing", count: estate.failing },
 ] as const;
 
 /**
@@ -46,9 +47,7 @@ export default function CommandCenterLayout({
             </p>
             {HEALTH_ROWS.map((row) => (
               <div key={row.label} className="flex items-center gap-2.5">
-                <span aria-hidden className={`font-mono text-xs ${row.tone}`}>
-                  {row.glyph}
-                </span>
+                <HealthIcon health={row.health} />
                 <span className="font-mono text-xs text-subtle capitalize">
                   {row.label}
                 </span>

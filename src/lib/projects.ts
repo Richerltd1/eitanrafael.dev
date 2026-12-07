@@ -33,18 +33,20 @@ export const projects: Project[] = [
       { label: "Automations tracked", value: "~341" },
       { label: "Cross-system dependencies", value: "~793" },
       { label: "Platforms unified", value: "3" },
+      { label: "MCP tools for agents", value: "17" },
     ],
     problem:
-      "The company ran hundreds of automations across Make.com, n8n and Fireberry CRM, and nobody could answer the two questions that mattered during an incident: what is broken, and what depends on it. Failures were found when a salesperson noticed a lead had gone missing — which meant the damage was already done and the cause was three systems upstream.",
+      "The company ran hundreds of automations across Make.com, n8n and Fireberry CRM, and nobody could answer the two questions that mattered during an incident: what is broken, and what depends on it. Failures were found when a salesperson noticed a lead had gone missing. By then the damage was already done and the cause was three systems upstream.",
     build: [
       "Pulled the full automation inventory from the Make.com and Fireberry REST APIs and normalised three different platform shapes into one model.",
       "Derived the dependency graph by parsing each automation's modules for the webhooks, records and fields it reads and writes, then linking producers to consumers.",
       "Added health monitoring and error tracking on top of the graph, so a failure highlights the downstream chain instead of a single node.",
-      "Shipped it as the team's daily operations tool rather than a report — it answers questions during an incident, not after one.",
+      "Shipped it as the team's daily operations tool rather than a report: it answers questions during an incident, not after one.",
+      "Exposed the same model to AI agents through a 17-tool MCP server, so an agent can look up an automation, see what depends on it and open a ticket.",
     ],
     hardPart: {
       title: "Dependencies aren't declared anywhere",
-      body: "No platform tells you that a Make scenario feeds a Fireberry field that a second scenario later reads. That relationship only exists implicitly, in module configuration. Building the map meant inferring edges from configuration rather than reading them from an API, and accepting that inference is fallible — so the map shows how each edge was derived, and a wrong edge can be corrected rather than silently trusted.",
+      body: "No platform tells you that a Make scenario feeds a Fireberry field that a second scenario later reads. That relationship only exists implicitly, in module configuration. Building the map meant inferring edges from configuration rather than reading them from an API, and accepting that inference is fallible. So the map shows how each edge was derived, and a wrong edge can be corrected rather than silently trusted.",
     },
     outcome:
       "The graph surfaced chains nobody had documented, including cross-platform ones, and made a 2.6x platform overspend traceable to the specific flows responsible.",
@@ -55,7 +57,7 @@ export const projects: Project[] = [
     slug: "agents-hub",
     name: "Richer AI Agents Hub",
     handle: "agents-hub",
-    client: "Richer College — first agent for Setton Brothers",
+    client: "Richer College, first agent for Setton Brothers",
     role: "Sole engineer",
     period: "2025–2026",
     summary:
@@ -68,7 +70,7 @@ export const projects: Project[] = [
       { label: "Deals closed", value: "86" },
     ],
     problem:
-      "The business bought cheap, low-intent leads in volume. Reps burned their day on people who would never buy, and the genuinely interested ones waited hours for a first reply — by which point they had cooled. The instinct was to hire more reps. The actual problem was that no qualification happened before human time was spent.",
+      "The business bought cheap, low-intent leads in volume. Reps burned their day on people who would never buy, and the genuinely interested ones waited hours for a first reply, and by then they had cooled. The instinct was to hire more reps. The actual problem was that no qualification happened before human time was spent.",
     build: [
       "Built a multi-agent architecture: one shared platform, several independent agents, each with its own WhatsApp number, prompt and configuration.",
       "Each agent opens the conversation in Hebrew within seconds, asks the qualifying questions a rep would ask, handles the common hesitations, and books a meeting when the lead is ready.",
@@ -77,7 +79,7 @@ export const projects: Project[] = [
     ],
     hardPart: {
       title: "Knowing when to stop talking",
-      body: "The failure mode of a qualification agent isn't a wrong answer, it's refusing to let go — pushing for a booking when the person has said something that a human would recognise as a stop signal. Getting the handoff boundary right mattered more than any prompt tuning, because a bad handoff costs a lead permanently while a clumsy sentence costs nothing.",
+      body: "The failure mode of a qualification agent isn't a wrong answer, it's refusing to let go: pushing for a booking when the person has said something that a human would recognise as a stop signal. Getting the handoff boundary right mattered more than any prompt tuning, because a bad handoff costs a lead permanently while a clumsy sentence costs nothing.",
     },
     outcome:
       "Of 7,414 leads processed in the first eleven weeks, 1,664 held a real conversation, 293 booked a meeting and 86 closed. Reps stopped spending their day on unqualified leads.",
@@ -102,10 +104,11 @@ export const projects: Project[] = [
     problem:
       "Work lived in WhatsApp messages and people's heads. Anything not urgent was invisible until it became urgent. Off-the-shelf tools had been tried and abandoned twice, because they asked the team to adopt a workflow rather than reflecting the one they had.",
     build: [
-      "Modelled the team's real units of work — personal tasks, weekly planning, workspaces and projects — rather than imposing a sprint or kanban structure.",
+      "Modelled the team's real units of work (personal tasks, weekly planning, workspaces and projects) rather than imposing a sprint or kanban structure.",
       "Made the weekly view the default screen, because the team plans in weeks and an unfinished task rolling forward is the normal case, not an exception.",
       "Enforced access per user in the database with Row Level Security, so a query cannot return another person's tasks regardless of what the client asks for.",
       "Built it in Hebrew and right-to-left from the first commit, not as a translation layer added afterwards.",
+      "Added an MCP server, so AI agents can work in the same task system as the team.",
     ],
     hardPart: {
       title: "Adoption, not features",
