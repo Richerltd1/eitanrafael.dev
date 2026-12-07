@@ -3,7 +3,7 @@
 **Live:** https://eitanrafael.vercel.app (the previous design, on `main`)
 **Redesign branch:** `redesign-poster`
 **Stack:** Next.js 16 App Router, Tailwind v4, shadcn/ui on Base UI, Vercel.
-**Status:** redesign in progress. The decisions are recorded in `docs/adr/0004-poster-redesign.md`; product truth is in `PRODUCT.md`.
+**Status:** built on `redesign-poster`, finish-reviewed (verdict: ship), system recorded in `DESIGN.md`; not deployed yet. The decisions are recorded in `docs/adr/0004-poster-redesign.md`; product truth is in `PRODUCT.md`.
 
 ---
 
