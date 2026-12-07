@@ -30,7 +30,7 @@ Recruiters first, screening for Forward Deployed, Solutions Engineer and automat
 
 **STORY.** The visitor learns the name, the job and one sentence of proof; sees the Character alive (blinking, breathing, eyes on the cursor); and either emails, downloads the résumé, or opens one of the three Systems to check the work.
 
-**FIRST VIEWPORT.** Name set as the poster's headline, the Character anchored beside or inside it at full height, one role line, one proof sentence with real numbers, and the two actions (email, résumé) above the fold at 1280×720 and on a 390px phone. The three Systems are named at the bottom edge as the way in. The exact composition and fonts are chosen from three mockups (A, B, C).
+**FIRST VIEWPORT.** Name set as the poster's headline, the Character anchored beside or inside it at full height, one role line, one proof sentence with real numbers, and the two actions (email, résumé) above the fold at 1280×720 and on a 390px phone. The three Systems are named at the bottom edge as the way in. Chosen on 2026-12-07 from three mockups: **B, Name wall**. A cobalt sheet carries the name in League Gothic, split by the standing Character (EITAN left, RAFAEL right on desktop; stacked on a phone, with him to the right). A cream stub below holds the role, the lead, the two proof lines in Geist Mono, and the two actions. A thin systems strip closes the first screen, one cell per system, each cell turning cobalt on hover. Body type is Geist, data and labels Geist Mono.
 
 **FORM.** Bold poster, kinetic type. `seed: none (pinned)`. Pinned by Eitan's answers on 2026-12-07: "New look from scratch", "Bold poster", "Cobalt blue + cream", "Anchored and alive", "Kinetic type", "Keep him, new frame".
 
