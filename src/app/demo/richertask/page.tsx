@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
   Clock,
   LayoutGrid,
   LayoutList,
+  MessageCircle,
   Search,
   Timer,
   Users,
@@ -39,6 +40,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { TaskDetail } from "./_components/task-detail";
 import { WeeklyBoard } from "./_components/weekly-board";
+import { WhatsAppSettings } from "./_components/whatsapp-settings";
+import { WhatsAppToast, type WaToast } from "./_components/whatsapp-send";
 import {
   CURRENT_WEEK,
   DAY_NAMES,
@@ -73,6 +76,11 @@ import {
   type WeeklyEntry,
   type WeeklyStatus,
 } from "./_data/fixtures";
+import {
+  DEFAULT_NOTIFY,
+  recipientsFor,
+  type ProjectNotify,
+} from "./_data/whatsapp";
 
 const STATUS_CHIPS: { value: WeeklyStatus; icon: typeof Clock }[] = [
   { value: "planned", icon: Clock },
@@ -165,13 +173,49 @@ export default function RicherTaskDemo() {
   const [listWeek, setListWeek] = useState("all");
   const [query, setQuery] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [tab, setTab] = useState("board");
+  const [notify, setNotify] =
+    useState<Record<string, ProjectNotify>>(DEFAULT_NOTIFY);
+  const [waProject, setWaProject] = useState(PROJECTS[0].id);
+  const [toast, setToast] = useState<WaToast | null>(null);
 
   const week = weekOf(weekStart);
   const nextWeekStart = nextWeekOf(weekStart);
 
   /* ------------------------------------------------------------- mutations  */
 
+  /**
+   * The point of the demo: completing a task sends the real "status updated"
+   * WhatsApp template to the project's recipients, unless the project has
+   * that notification switched off.
+   */
+  function notifyDone(entry: WeeklyEntry) {
+    const settings = notify[entry.projectId];
+    const done = { ...entry, status: "completed" as WeeklyStatus };
+    const key = Date.now();
+    if (!settings?.events.done) {
+      setToast({ kind: "skipped", key, entry: done, reason: "off" });
+      return;
+    }
+    const to = recipientsFor("done", done, settings);
+    setToast(
+      to.length === 0
+        ? { kind: "skipped", key, entry: done, reason: "nobody" }
+        : { kind: "sent", send: { key, event: "done", entry: done, to } },
+    );
+  }
+
+  const closeToast = useCallback(() => setToast(null), []);
+
+  function openWhatsApp(projectId: string) {
+    setWaProject(projectId);
+    setTab("whatsapp");
+    setToast(null);
+  }
+
   function toggle(id: string) {
+    const entry = entries.find((e) => e.id === id);
+    if (entry && entry.status !== "completed") notifyDone(entry);
     setEntries((prev) =>
       prev.map((e) =>
         e.id === id
@@ -182,6 +226,9 @@ export default function RicherTaskDemo() {
   }
 
   function setStatus(id: string, status: WeeklyStatus) {
+    const entry = entries.find((e) => e.id === id);
+    if (entry && status === "completed" && entry.status !== "completed")
+      notifyDone(entry);
     setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, status } : e)));
   }
 
@@ -549,16 +596,40 @@ export default function RicherTaskDemo() {
           />
         </div>
 
-        <Tabs defaultValue="board" className="mt-4">
+        <Tabs
+          value={tab}
+          onValueChange={(v) => {
+            setTab(String(v));
+            setToast(null);
+          }}
+          className="mt-4"
+        >
           <TabsList>
             <TabsTrigger value="board">לוח שבועי</TabsTrigger>
             <TabsTrigger value="list">כל המשימות</TabsTrigger>
             <TabsTrigger value="trends">מגמות</TabsTrigger>
+            <TabsTrigger value="whatsapp">
+              <MessageCircle className="size-3.5 text-healthy" />
+              התראות WhatsApp
+            </TabsTrigger>
           </TabsList>
 
           {/* ------------------------------------------------------- board */}
           <TabsContent value="board" className="mt-3">
             <div className="space-y-2">
+              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-md border border-healthy/25 bg-healthy/6 px-3 py-2 text-[12px] text-subtle">
+                <MessageCircle className="size-3.5 shrink-0 text-healthy" />
+                <span>
+                  סמנו משימה כהושלמה, והודעת WhatsApp יוצאת לנמעני הפרויקט.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTab("whatsapp")}
+                  className="text-fg underline decoration-healthy/60 underline-offset-4 transition-colors hover:decoration-healthy"
+                >
+                  מי מקבל מה
+                </button>
+              </p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="text-[11px] text-muted-foreground">
                   סנן לפי יום:
@@ -1130,8 +1201,30 @@ export default function RicherTaskDemo() {
               </ul>
             </div>
           </TabsContent>
+
+          {/* ---------------------------------------------------- whatsapp */}
+          <TabsContent value="whatsapp" className="mt-3">
+            <WhatsAppSettings
+              notify={notify}
+              onChange={(projectId, next) =>
+                setNotify((prev) => ({ ...prev, [projectId]: next }))
+              }
+              selectedId={waProject}
+              onSelect={setWaProject}
+              entries={entries}
+            />
+          </TabsContent>
         </Tabs>
       </div>
+
+      {toast && (
+        <WhatsAppToast
+          key={toast.kind === "sent" ? toast.send.key : toast.key}
+          toast={toast}
+          onClose={closeToast}
+          onOpenSettings={openWhatsApp}
+        />
+      )}
 
       <TaskDetail
         entry={active}

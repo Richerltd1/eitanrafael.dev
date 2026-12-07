@@ -11,6 +11,8 @@ type DemoFrameProps = {
   /** System handle shown in the frame's address bar. */
   handle: string;
   note: string;
+  /** One instruction that leads the visitor to what the demo proves. */
+  tryThis?: string;
 };
 
 /**
@@ -27,11 +29,16 @@ type DemoFrameProps = {
  * The frame is drawn in the poster world (hard ink edges, a cobalt slab
  * over a still of the demo); the demo inside keeps its own dark look.
  */
-export function DemoFrame({ src, handle, note }: DemoFrameProps) {
+export function DemoFrame({ src, handle, note, tryThis }: DemoFrameProps) {
   const [booted, setBooted] = useState(false);
 
   return (
     <figure id="demo" className="scroll-mt-6">
+      {tryThis && (
+        <p className="mb-5 max-w-[68ch] text-[17px] leading-relaxed">
+          <strong className="font-semibold">Try it:</strong> {tryThis}
+        </p>
+      )}
       <div className="border-2 border-ink">
         {/* Address bar. Shows the real route, because it is the real route. */}
         <div className="flex items-center gap-3 bg-ink px-4 py-2.5 text-paper">
