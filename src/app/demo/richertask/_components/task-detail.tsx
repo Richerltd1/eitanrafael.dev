@@ -152,7 +152,7 @@ export function TaskDetail({
                 <p className="text-[12.5px] leading-relaxed">{note.text}</p>
                 <p className="mt-1 flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
                   <span>{note.author}</span>
-                  <span className="font-mono" dir="ltr">
+                  <span className="tabular-nums" dir="ltr">
                     {note.at}
                   </span>
                 </p>

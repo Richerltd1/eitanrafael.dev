@@ -144,7 +144,7 @@ function RecipientPicker({
               className="text-[12px]"
             >
               <span className="flex-1">{person.name}</span>
-              <span dir="ltr" className="font-mono text-[10px] text-faint">
+              <span dir="ltr" className="tabular-nums text-[10px] text-faint">
                 {maskedPhone(person.id)}
               </span>
             </DropdownMenuCheckboxItem>

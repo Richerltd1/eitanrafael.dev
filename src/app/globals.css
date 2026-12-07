@@ -2,7 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* The RicherTask demo sits inside the dark site but is a light app, so its
+   subtree opts out. :where keeps the variant's specificity unchanged. */
+@custom-variant dark (&:is(.dark *):not(:where(.theme-richertask *)));
 
 /* Scroll-reveal: the server ships content visible; the Reveal component
    stamps data-hidden on below-fold elements after hydration and removes it
@@ -57,6 +59,10 @@
   --color-healthy: #3fd5be; /* teal  — 9.6:1 */
   --color-warn: #f2b33d; /* amber — 10.2:1 */
   --color-fault: #ff6f5e; /* coral — 7.0:1 */
+  /* Only the RicherTask demo uses these two; its light palette below sets
+     the real values. */
+  --color-info: #7aa7f0;
+  --color-carried: #fb923c;
 
   /* Poster world: home page and case studies (ADR 0004). The ink ramp and
      lime above stay for the demo clones, which keep their own look.
@@ -165,6 +171,52 @@
   --sidebar-accent-foreground: #e8eaee;
   --sidebar-border: #171c24;
   --sidebar-ring: #c9f158;
+}
+
+/* RicherTask demo: the real app is light (Richer Design Language: neutral
+   greys, one purple accent #6E56CF, Heebo). Rather than restyle every
+   component, the demo's palette variables are remapped while the demo is on
+   the page, so `bg-ink-900` means "card" and `text-brand` means "accent" in
+   either world. :has() reaches <html> and <body> too, so the page behind the
+   app, the scrollbars and native controls turn light with it. The demo runs
+   in its own iframe document, so the portfolio around it is never affected.
+   Text greys are a step darker than the real app's to keep 4.5:1 on white. */
+:root:has(.theme-richertask) {
+  color-scheme: light;
+  --color-ink-950: #fafafa; /* page */
+  --color-ink-900: #ffffff; /* card */
+  --color-ink-800: #f4f4f5; /* hover surface, subtle divider */
+  --color-ink-700: #e4e4e7; /* border, chip */
+  --color-ink-600: #a1a1aa; /* strong border, disabled */
+  --color-fg: #18181b;
+  --color-subtle: #52525b;
+  --color-faint: #71717a;
+  --color-brand: #6e56cf;
+  --color-healthy: #2f8a5d; /* done */
+  --color-warn: #a16207; /* in progress */
+  --color-fault: #c8364f; /* not done, overdue */
+  --color-info: #3b6fc4; /* planned */
+  --color-carried: #c2410c; /* carried over */
+
+  --background: #fafafa;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #6e56cf;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #3f3f46;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #ede9f8;
+  --accent-foreground: #5d47b8;
+  --destructive: #c8364f;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #6e56cf;
+  --radius: 10px;
 }
 
 @layer base {

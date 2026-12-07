@@ -138,7 +138,7 @@ export function WeeklyBoard({
       </p>
 
       {canReorder && (
-        <p className="font-mono text-[10.5px] text-faint">
+        <p className="tabular-nums text-[10.5px] text-faint">
           גרירה או ↑↓ מעבירות משימה בין ימים
         </p>
       )}
@@ -214,7 +214,7 @@ export function WeeklyBoard({
               <span className="text-[12.5px] font-medium">{section.title}</span>
               {section.meta && (
                 <span
-                  className="font-mono text-[10.5px] text-muted-foreground"
+                  className="tabular-nums text-[10.5px] text-muted-foreground"
                   dir="ltr"
                 >
                   {section.meta}
@@ -238,7 +238,7 @@ export function WeeklyBoard({
                     />
                   </span>
                 )}
-                <span className="font-mono text-[10.5px] text-muted-foreground">
+                <span className="tabular-nums text-[10.5px] text-muted-foreground">
                   {grouping === "day"
                     ? `${done}/${total}`
                     : section.entries.length}

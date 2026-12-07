@@ -87,7 +87,7 @@ export function TaskRow({
         className={cn(
           "mt-0.5 grid size-4 shrink-0 place-items-center rounded-[5px] border transition-all duration-200",
           done
-            ? "border-healthy bg-healthy text-ink"
+            ? "border-healthy bg-healthy text-white"
             : "border-muted-foreground/40 hover:border-healthy/70 hover:bg-healthy/10",
           moved && "cursor-not-allowed opacity-50",
           spotlight && !done && "border-brand ring-4 ring-brand/30",
@@ -110,8 +110,8 @@ export function TaskRow({
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <span
             className={cn(
-              "text-[13px] leading-snug font-medium transition-all",
-              done && "text-muted-foreground line-through",
+              "text-[14px] leading-snug font-semibold transition-all",
+              done && "line-through opacity-60",
             )}
           >
             {entry.title}
@@ -120,7 +120,7 @@ export function TaskRow({
           {entry.carriedFrom && (
             <Badge
               variant="outline"
-              className="h-4 gap-0.5 border-brand/30 bg-brand/10 px-1 text-[10px] text-brand"
+              className="h-4 gap-0.5 border-carried/25 bg-carried/10 px-1 text-[10px] font-medium text-carried"
             >
               <ArrowLeft className="size-2.5" />
               הועבר לכאן
@@ -129,7 +129,7 @@ export function TaskRow({
           {moved && entry.carriedTo && (
             <Badge
               variant="outline"
-              className="h-4 gap-0.5 border-brand/30 bg-brand/10 px-1 font-mono text-[10px] text-brand"
+              className="h-4 gap-0.5 border-carried/25 bg-carried/10 px-1 tabular-nums text-[10px] font-medium text-carried"
             >
               <ArrowLeft className="size-2.5" />
               {dayDate(entry.carriedTo, 0)}
@@ -156,7 +156,7 @@ export function TaskRow({
           >
             {PRIORITY_LABEL[entry.priority]}
           </span>
-          <span className="font-mono" dir="ltr">
+          <span className="tabular-nums" dir="ltr">
             {dayDate(entry.weekStart, entry.day)}
           </span>
           <span className="flex items-center gap-1">
@@ -168,7 +168,7 @@ export function TaskRow({
           {entry.notes.length > 0 && (
             <span className="flex items-center gap-0.5 text-warn">
               <MessageSquare className="size-3" />
-              <span className="font-mono">{entry.notes.length}</span>
+              <span className="tabular-nums">{entry.notes.length}</span>
             </span>
           )}
         </div>
@@ -214,7 +214,7 @@ export function TaskRow({
                 <DropdownMenuLabel>
                   העבר לשבוע הבא
                   {nextWeekStart && (
-                    <span className="mr-1 font-mono" dir="ltr">
+                    <span className="mr-1 tabular-nums" dir="ltr">
                       ({dayDate(nextWeekStart, 0)})
                     </span>
                   )}
@@ -225,11 +225,11 @@ export function TaskRow({
                     onClick={() => onMove(entry.id, day)}
                     className="text-[13px]"
                   >
-                    <ArrowLeft className="size-3.5 text-brand" />
+                    <ArrowLeft className="size-3.5 text-carried" />
                     {name}
                     {nextWeekStart && (
                       <span
-                        className="mr-auto font-mono text-[10px] text-muted-foreground"
+                        className="mr-auto tabular-nums text-[10px] text-muted-foreground"
                         dir="ltr"
                       >
                         {dayDate(nextWeekStart, day)}

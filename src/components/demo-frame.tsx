@@ -191,7 +191,13 @@ export function DemoFrame({ src, handle, note, guide = [] }: DemoFrameProps) {
 
         {/* Desktop: boot the demo in place, sized so the whole frame fits
             the screen. */}
-        <div className="relative hidden h-[min(calc(100svh-11rem),58vw)] min-h-[30rem] bg-[#090c10] lg:block">
+        <div
+          className={cn(
+            "relative hidden h-[min(calc(100svh-11rem),58vw)] min-h-[30rem] lg:block",
+            // The page colour of the app inside, so loading never flashes.
+            handle === "richertask" ? "bg-[#fafafa]" : "bg-[#090c10]",
+          )}
+        >
           {booted ? (
             <iframe
               ref={frameRef}

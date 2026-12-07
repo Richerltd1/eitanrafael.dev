@@ -22,15 +22,15 @@ import {
   type WaSend,
 } from "../_data/whatsapp";
 
-/* WhatsApp's own dark-mode chat colours. The phone is the one surface in the
-   demo that is not RicherTask's UI, so it does not use the demo's tokens. */
+/* WhatsApp's own light-mode chat colours. The phone is the one surface in
+   the demo that is not RicherTask's UI, so it does not use the demo's tokens. */
 const WA = {
-  chat: "bg-[#0b141a]",
-  bar: "bg-[#202c33]",
-  bubble: "bg-[#202c33]",
-  text: "text-[#e9edef]",
-  meta: "text-[#8696a0]",
-  link: "text-[#53bdeb]",
+  chat: "bg-[#efeae2]",
+  bar: "bg-[#f0f2f5]",
+  bubble: "bg-white shadow-[0_1px_0.5px_rgb(11_20_26/0.13)]",
+  text: "text-[#111b21]",
+  meta: "text-[#667781]",
+  link: "text-[#027eb5]",
 } as const;
 
 /**
@@ -161,7 +161,7 @@ export function WhatsAppSend({
               </span>
               <span>{person.name}</span>
               {!compact && (
-                <span dir="ltr" className="font-mono text-[10px] text-faint">
+                <span dir="ltr" className="tabular-nums text-[10px] text-faint">
                   {maskedPhone(id)}
                 </span>
               )}
@@ -231,7 +231,7 @@ export function WhatsAppSend({
             <p
               dir="ltr"
               className={cn(
-                "px-2.5 pt-0.5 pb-1.5 text-left font-mono text-[10px]",
+                "px-2.5 pt-0.5 pb-1.5 text-left tabular-nums text-[10px]",
                 WA.meta,
               )}
             >
@@ -239,7 +239,7 @@ export function WhatsAppSend({
             </p>
             <span
               className={cn(
-                "flex items-center justify-center gap-1.5 border-t border-white/10 py-1.5 text-[12px] font-medium",
+                "flex items-center justify-center gap-1.5 border-t border-black/10 py-1.5 text-[12px] font-medium",
                 WA.link,
               )}
             >
@@ -306,7 +306,7 @@ export function WhatsAppToast({
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
       className={cn(
-        "fixed end-4 bottom-4 z-50 w-[min(360px,calc(100vw-2rem))] rounded-lg border border-ink-700 bg-ink-900 p-3 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.6)] transition-[opacity,transform] duration-300 ease-out-expo motion-reduce:transition-none",
+        "fixed end-4 bottom-4 z-50 w-[min(360px,calc(100vw-2rem))] rounded-lg border border-ink-700 bg-ink-900 p-3 shadow-[0_8px_24px_rgb(24_24_27/0.12)] transition-[opacity,transform] duration-300 ease-out-expo motion-reduce:transition-none",
         shown ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
       )}
     >

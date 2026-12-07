@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
@@ -43,7 +44,6 @@ import {
   deadlineDate,
   isOverdue,
   nextWeekOf,
-  rateTone,
   rateVerdict,
   weekOf,
   weekRange,
@@ -63,6 +63,10 @@ function stamp(): string {
 }
 
 /** Tell the guide in the case study's frame, if there is one. */
+/** The real app's segmented switch: the active option fills with the accent. */
+const SEGMENT =
+  "px-3 data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none";
+
 function tellFrame(message: DemoMessage) {
   if (window.parent === window) return;
   window.parent.postMessage(message, window.location.origin);
@@ -366,26 +370,28 @@ export default function RicherTaskDemo() {
       {
         label: "אחוז השלמה",
         value: `${rate}%`,
-        tone: rateTone(rate),
+        tone: "text-brand",
         hint: rateVerdict(rate),
       },
     ];
 
   return (
     <>
-      <header className="border-b border-ink-800 bg-ink-900 px-5 py-3">
+      <header className="border-b border-border bg-card px-5 py-3">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-7 place-items-center rounded-md bg-brand/15 text-sm font-bold text-brand">
-              ר
-            </span>
+            <CalendarDays
+              aria-hidden
+              className="size-7 shrink-0 text-brand"
+              strokeWidth={1.75}
+            />
             <div>
-              <h1 className="text-base leading-tight font-semibold">
+              <h1 className="text-[20px] leading-tight font-bold">
                 תכנון שבועי
               </h1>
               <p className="text-[11.5px] text-muted-foreground">
                 מכללת ריצ&apos;ר · יעד שבועי ביום חמישי{" "}
-                <span className="font-mono" dir="ltr">
+                <span className="tabular-nums" dir="ltr">
                   {deadlineDate(weekStart)}
                 </span>
               </p>
@@ -406,10 +412,11 @@ export default function RicherTaskDemo() {
               >
                 <ChevronRight className="size-3.5" />
               </Button>
-              <span
-                className="min-w-28 text-center font-mono text-[12px]"
-                dir="ltr"
-              >
+              <span className="flex items-center gap-1.5 rounded-[10px] border border-border bg-card px-2.5 py-1 text-[13px] font-medium tabular-nums">
+                <CalendarDays
+                  aria-hidden
+                  className="size-3.5 text-muted-foreground"
+                />
                 {weekRange(weekStart)}
               </span>
               <Button
@@ -428,7 +435,7 @@ export default function RicherTaskDemo() {
               className={cn(
                 "h-5 px-2 text-[10.5px]",
                 week?.offset === 0
-                  ? "border-brand/30 bg-brand/10 text-subtle"
+                  ? "border-transparent bg-brand font-medium text-white"
                   : "border-border text-muted-foreground",
               )}
             >
@@ -437,13 +444,13 @@ export default function RicherTaskDemo() {
           </div>
 
           <span
-            className="ms-auto font-mono text-[10.5px] text-faint"
+            className="ms-auto tabular-nums text-[10.5px] text-faint"
             dir="ltr"
           >
             {TODAY_LABEL}
           </span>
           {/* מרובע וללא מסגרת — צורת ה-pill המעוגלת שמורה לכפתורים. */}
-          <span className="rounded-sm bg-ink-800 px-2 py-1 font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
+          <span className="rounded-sm bg-ink-800 px-2 py-1 text-[11px] font-medium text-subtle">
             נתונים סינתטיים
           </span>
         </div>
@@ -459,7 +466,10 @@ export default function RicherTaskDemo() {
               </dt>
               <dd className="mt-1 flex items-baseline gap-2">
                 <span
-                  className={cn("font-mono text-lg leading-none", stat.tone)}
+                  className={cn(
+                    "text-[22px] leading-none font-bold tabular-nums",
+                    stat.tone,
+                  )}
                 >
                   {stat.value}
                 </span>
@@ -478,9 +488,11 @@ export default function RicherTaskDemo() {
         >
           <div className="flex flex-wrap items-center gap-2">
             <TabsList>
-              <TabsTrigger value="board">לוח שבועי</TabsTrigger>
-              <TabsTrigger value="whatsapp">
-                <MessageCircle className="size-3.5 text-healthy" />
+              <TabsTrigger value="board" className={SEGMENT}>
+                לוח שבועי
+              </TabsTrigger>
+              <TabsTrigger value="whatsapp" className={SEGMENT}>
+                <MessageCircle className="size-3.5 text-healthy in-data-active:text-current" />
                 התראות WhatsApp
               </TabsTrigger>
             </TabsList>
@@ -579,7 +591,7 @@ export default function RicherTaskDemo() {
           {/* ------------------------------------------------------- board */}
           <TabsContent value="board" className="mt-3 space-y-2">
             {!embedded && (
-              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-md border border-healthy/25 bg-healthy/6 px-3 py-2 text-[12px] text-subtle">
+              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-[10px] border border-brand/25 bg-brand/6 px-3 py-2 text-[12.5px] text-subtle">
                 <MessageCircle className="size-3.5 shrink-0 text-healthy" />
                 <span>
                   סמנו משימה כהושלמה, והודעת WhatsApp יוצאת לנמעני הפרויקט.
@@ -587,7 +599,7 @@ export default function RicherTaskDemo() {
                 <button
                   type="button"
                   onClick={() => goTab("whatsapp")}
-                  className="text-fg underline decoration-healthy/60 underline-offset-4 transition-colors hover:decoration-healthy"
+                  className="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors hover:decoration-brand"
                 >
                   מי מקבל מה
                 </button>
