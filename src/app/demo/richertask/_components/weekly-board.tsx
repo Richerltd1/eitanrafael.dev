@@ -40,6 +40,7 @@ export function WeeklyBoard({
   onMove,
   onMoveToDay,
   onOpen,
+  spotlightId = null,
 }: {
   entries: WeeklyEntry[];
   grouping: "day" | "status";
@@ -51,6 +52,8 @@ export function WeeklyBoard({
   onMove: (id: string, day: number) => void;
   onMoveToDay: (id: string, day: number) => void;
   onOpen: (id: string) => void;
+  /** A task the case study's guide is pointing at. */
+  spotlightId?: string | null;
 }) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropDay, setDropDay] = useState<number | null>(null);
@@ -257,6 +260,7 @@ export function WeeklyBoard({
                   return (
                     <div
                       key={entry.id}
+                      data-entry-id={entry.id}
                       ref={(el) => {
                         if (el) cardRefs.current.set(entry.id, el);
                         else cardRefs.current.delete(entry.id);
@@ -319,6 +323,7 @@ export function WeeklyBoard({
                           onStatus={onStatus}
                           onMove={onMove}
                           onOpen={onOpen}
+                          spotlight={entry.id === spotlightId}
                           canMove={
                             nextWeekStart !== undefined &&
                             entry.status !== "carried_over"

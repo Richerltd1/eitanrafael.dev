@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -18,6 +25,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { isDemoMessage, type DemoMessage } from "@/lib/demo-guide";
 import { cn } from "@/lib/utils";
 import { TaskDetail } from "./_components/task-detail";
 import { WeeklyBoard } from "./_components/weekly-board";
@@ -54,24 +62,26 @@ function stamp(): string {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function Kpi({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint: string;
-  tone?: string;
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2.5">
-      <p className="text-[10.5px] text-muted-foreground">{label}</p>
-      <p className={cn("mt-1 font-mono text-xl leading-none", tone)}>{value}</p>
-      <p className="mt-1.5 text-[10.5px] text-muted-foreground">{hint}</p>
-    </div>
+/** Tell the guide in the case study's frame, if there is one. */
+function tellFrame(message: DemoMessage) {
+  if (window.parent === window) return;
+  window.parent.postMessage(message, window.location.origin);
+}
+
+const noSubscribe = () => () => {};
+
+/** Inside the case study's frame the guide explains the demo, so the demo's
+ *  own hint is only needed when it is opened on its own. */
+function useEmbedded(): boolean {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => window.self !== window.top,
+    () => true,
   );
+}
+
+function reducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export default function RicherTaskDemo() {
@@ -86,6 +96,11 @@ export default function RicherTaskDemo() {
     useState<Record<string, ProjectNotify>>(DEFAULT_NOTIFY);
   const [waProject, setWaProject] = useState(PROJECTS[0].id);
   const [toast, setToast] = useState<WaToast | null>(null);
+  /** The task the guide is pointing at, just before it ticks it. */
+  const [spotlightId, setSpotlightId] = useState<string | null>(null);
+  const [waSpotlight, setWaSpotlight] = useState(false);
+  const [waReplay, setWaReplay] = useState(0);
+  const embedded = useEmbedded();
 
   const week = weekOf(weekStart);
   const nextWeekStart = nextWeekOf(weekStart);
@@ -111,15 +126,84 @@ export default function RicherTaskDemo() {
         ? { kind: "skipped", key, entry: done, reason: "nobody" }
         : { kind: "sent", send: { key, event: "done", entry: done, to } },
     );
+    if (to.length > 0) tellFrame({ type: "demo:done", step: "whatsapp-send" });
   }
 
   const closeToast = useCallback(() => setToast(null), []);
 
+  function goTab(next: string) {
+    setTab(next);
+    setToast(null);
+    if (next === "whatsapp")
+      tellFrame({ type: "demo:done", step: "whatsapp-settings" });
+  }
+
   function openWhatsApp(projectId: string) {
     setWaProject(projectId);
-    setTab("whatsapp");
-    setToast(null);
+    goTab("whatsapp");
   }
+
+  /* ----------------------------------------------------- guide steps  */
+
+  /** Point at a task that will notify someone, then tick it. */
+  function showSend() {
+    const target = entries
+      .filter(
+        (e) =>
+          e.weekStart === CURRENT_WEEK &&
+          e.status !== "completed" &&
+          e.status !== "carried_over" &&
+          notify[e.projectId]?.events.done &&
+          notify[e.projectId].recipients.length > 0,
+      )
+      .sort((a, b) => a.day - b.day)[0];
+    goTab("board");
+    clearFilters();
+    setWeekStart(CURRENT_WEEK);
+    setGrouping("day");
+    if (!target) return;
+    setSpotlightId(target.id);
+    setTimeout(() => {
+      // Not scrollIntoView: inside the portfolio's iframe it would also
+      // scroll the page around the frame. window.scrollTo stays in here.
+      const row = document.querySelector(
+        `[data-entry-id="${CSS.escape(target.id)}"]`,
+      );
+      if (!row) return;
+      const box = row.getBoundingClientRect();
+      window.scrollTo({
+        top: window.scrollY + box.top - (window.innerHeight - box.height) / 2,
+        behavior: reducedMotion() ? "auto" : "smooth",
+      });
+    }, 60);
+    setTimeout(() => toggle(target.id), 1000);
+    setTimeout(() => setSpotlightId(null), 2600);
+  }
+
+  function showSettings() {
+    goTab("whatsapp");
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
+    setWaReplay((n) => n + 1);
+    setWaSpotlight(true);
+    setTimeout(() => setWaSpotlight(false), 2400);
+  }
+
+  const onGuideStep = useEffectEvent((step: string) => {
+    if (step === "whatsapp-send") showSend();
+    else if (step === "whatsapp-settings") showSettings();
+  });
+
+  useEffect(() => {
+    function onMessage(e: MessageEvent) {
+      if (e.origin !== window.location.origin || e.source !== window.parent)
+        return;
+      if (isDemoMessage(e.data) && e.data.type === "demo:run")
+        onGuideStep(e.data.step);
+    }
+    window.addEventListener("message", onMessage);
+    tellFrame({ type: "demo:ready" });
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
 
   function toggle(id: string) {
     const entry = entries.find((e) => e.id === id);
@@ -254,21 +338,104 @@ export default function RicherTaskDemo() {
 
   /* ------------------------------------------------------------------ view  */
 
+  const stats: { label: string; value: string; hint: string; tone?: string }[] =
+    [
+      {
+        label: "סה״כ משימות",
+        value: String(counted.length),
+        hint: `${scoped.length} רשומות`,
+      },
+      {
+        label: "הושלמו",
+        value: String(doneCount),
+        tone: "text-healthy",
+        hint: `${rate}% מהשבוע`,
+      },
+      {
+        label: "בתהליך",
+        value: String(progressCount),
+        tone: "text-warn",
+        hint: `${overdueCount} עברו את היעד`,
+      },
+      {
+        label: "לא הושלמו",
+        value: String(missedCount),
+        tone: "text-fault",
+        hint: `${arrived.length} הועברו לכאן`,
+      },
+      {
+        label: "אחוז השלמה",
+        value: `${rate}%`,
+        tone: rateTone(rate),
+        hint: rateVerdict(rate),
+      },
+    ];
+
   return (
     <>
-      <header className="border-b border-ink-800 bg-ink-900 px-5 py-3.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="grid size-7 place-items-center rounded-md bg-brand/15 text-sm font-bold text-brand">
-            ר
-          </span>
-          <div>
-            <h1 className="text-base leading-tight font-semibold">
-              תכנון שבועי
-            </h1>
-            <p className="text-[11.5px] text-muted-foreground">
-              מכללת ריצ&apos;ר · חמישה ימי עבודה, יעד שבועי ביום חמישי
-            </p>
+      <header className="border-b border-ink-800 bg-ink-900 px-5 py-3">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-7 place-items-center rounded-md bg-brand/15 text-sm font-bold text-brand">
+              ר
+            </span>
+            <div>
+              <h1 className="text-base leading-tight font-semibold">
+                תכנון שבועי
+              </h1>
+              <p className="text-[11.5px] text-muted-foreground">
+                מכללת ריצ&apos;ר · יעד שבועי ביום חמישי{" "}
+                <span className="font-mono" dir="ltr">
+                  {deadlineDate(weekStart)}
+                </span>
+              </p>
+            </div>
           </div>
+
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label="שבוע קודם"
+                disabled={WEEKS[0].start === weekStart}
+                onClick={() => {
+                  const i = WEEKS.findIndex((w) => w.start === weekStart);
+                  if (i > 0) setWeekStart(WEEKS[i - 1].start);
+                }}
+              >
+                <ChevronRight className="size-3.5" />
+              </Button>
+              <span
+                className="min-w-28 text-center font-mono text-[12px]"
+                dir="ltr"
+              >
+                {weekRange(weekStart)}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label="שבוע הבא"
+                disabled={nextWeekStart === undefined}
+                onClick={() => nextWeekStart && setWeekStart(nextWeekStart)}
+              >
+                <ChevronLeft className="size-3.5" />
+              </Button>
+            </div>
+
+            <Badge
+              variant="outline"
+              className={cn(
+                "h-5 px-2 text-[10.5px]",
+                week?.offset === 0
+                  ? "border-brand/30 bg-brand/10 text-subtle"
+                  : "border-border text-muted-foreground",
+              )}
+            >
+              {week?.relative}
+            </Badge>
+          </div>
+
           <span
             className="ms-auto font-mono text-[10.5px] text-faint"
             dir="ltr"
@@ -282,215 +449,154 @@ export default function RicherTaskDemo() {
         </div>
       </header>
 
-      <div className="min-w-0 flex-1 overflow-auto px-5 py-4">
-        {/* ------------------------------------------------------ week pager */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-card px-3 py-2.5">
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label="שבוע קודם"
-              disabled={WEEKS[0].start === weekStart}
-              onClick={() => {
-                const i = WEEKS.findIndex((w) => w.start === weekStart);
-                if (i > 0) setWeekStart(WEEKS[i - 1].start);
-              }}
-            >
-              <ChevronRight className="size-3.5" />
-            </Button>
-            <span
-              className="min-w-28 text-center font-mono text-[12px]"
-              dir="ltr"
-            >
-              {weekRange(weekStart)}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label="שבוע הבא"
-              disabled={nextWeekStart === undefined}
-              onClick={() => nextWeekStart && setWeekStart(nextWeekStart)}
-            >
-              <ChevronLeft className="size-3.5" />
-            </Button>
-          </div>
-
-          <Badge
-            variant="outline"
-            className={cn(
-              "h-5 px-2 text-[10.5px]",
-              week?.offset === 0
-                ? "border-brand/30 bg-brand/10 text-subtle"
-                : "border-border text-muted-foreground",
-            )}
-          >
-            {week?.relative}
-          </Badge>
-
-          <p className="ms-auto text-[11px] text-muted-foreground">
-            יעד השבוע: יום חמישי{" "}
-            <span className="font-mono" dir="ltr">
-              {deadlineDate(weekStart)}
-            </span>
-          </p>
-        </div>
-
-        {/* ----------------------------------------------------------- KPIs */}
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-          <Kpi
-            label="סה״כ משימות"
-            value={String(counted.length)}
-            hint={`${scoped.length} רשומות שבועיות`}
-          />
-          <Kpi
-            label="הושלמו"
-            value={String(doneCount)}
-            tone="text-healthy"
-            hint={`${rate}% מהשבוע`}
-          />
-          <Kpi
-            label="בתהליך"
-            value={String(progressCount)}
-            tone="text-warn"
-            hint={`${overdueCount} עברו את יום היעד`}
-          />
-          <Kpi
-            label="לא הושלמו"
-            value={String(missedCount)}
-            tone="text-fault"
-            hint={`${arrived.length} הועברו לכאן משבוע קודם`}
-          />
-          <Kpi
-            label="אחוז השלמה"
-            value={`${rate}%`}
-            tone={rateTone(rate)}
-            hint={rateVerdict(rate)}
-          />
-        </div>
+      <div className="min-w-0 flex-1 overflow-auto px-5 py-3">
+        {/* ---------------------------------------------- KPIs, one strip */}
+        <dl className="grid grid-cols-5 divide-x divide-border rounded-lg border border-border bg-card">
+          {stats.map((stat) => (
+            <div key={stat.label} className="min-w-0 px-3 py-2">
+              <dt className="truncate text-[10.5px] text-muted-foreground">
+                {stat.label}
+              </dt>
+              <dd className="mt-1 flex items-baseline gap-2">
+                <span
+                  className={cn("font-mono text-lg leading-none", stat.tone)}
+                >
+                  {stat.value}
+                </span>
+                <span className="truncate text-[10.5px] text-muted-foreground">
+                  {stat.hint}
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
 
         <Tabs
           value={tab}
-          onValueChange={(v) => {
-            setTab(String(v));
-            setToast(null);
-          }}
-          className="mt-4"
+          onValueChange={(v) => goTab(String(v))}
+          className="mt-3"
         >
-          <TabsList>
-            <TabsTrigger value="board">לוח שבועי</TabsTrigger>
-            <TabsTrigger value="whatsapp">
-              <MessageCircle className="size-3.5 text-healthy" />
-              התראות WhatsApp
-            </TabsTrigger>
-          </TabsList>
+          <div className="flex flex-wrap items-center gap-2">
+            <TabsList>
+              <TabsTrigger value="board">לוח שבועי</TabsTrigger>
+              <TabsTrigger value="whatsapp">
+                <MessageCircle className="size-3.5 text-healthy" />
+                התראות WhatsApp
+              </TabsTrigger>
+            </TabsList>
+
+            {tab === "board" && (
+              <div className="ms-auto flex flex-wrap items-center gap-2">
+                <Select
+                  value={workspaceId}
+                  onValueChange={(v) => {
+                    setWorkspaceId(v ?? "all");
+                    setProjectId("all");
+                  }}
+                >
+                  <SelectTrigger size="sm" className="w-44 text-[11.5px]">
+                    <span data-slot="select-value" className="flex flex-1">
+                      {workspaceId === "all"
+                        ? "כל מרחבי העבודה"
+                        : (WORKSPACES.find((w) => w.id === workspaceId)?.name ??
+                          "כל מרחבי העבודה")}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent dir="rtl" className="font-hebrew text-right">
+                    <SelectItem value="all">כל מרחבי העבודה</SelectItem>
+                    {WORKSPACES.map((w) => (
+                      <SelectItem key={w.id} value={w.id}>
+                        {w.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={projectId}
+                  onValueChange={(v) => setProjectId(v ?? "all")}
+                >
+                  <SelectTrigger size="sm" className="w-52 text-[11.5px]">
+                    <span data-slot="select-value" className="flex flex-1">
+                      {projectId === "all"
+                        ? "כל הפרויקטים"
+                        : (projectOptions.find((p) => p.id === projectId)
+                            ?.name ?? "כל הפרויקטים")}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent dir="rtl" className="font-hebrew text-right">
+                    <SelectItem value="all">כל הפרויקטים</SelectItem>
+                    {projectOptions.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {filtersActive && (
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={clearFilters}
+                    className="text-[11px] text-muted-foreground"
+                  >
+                    <X className="size-3" />
+                    נקה סינון
+                  </Button>
+                )}
+                <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setGrouping("day")}
+                    className={cn(
+                      "flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] transition-colors",
+                      grouping === "day"
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    <LayoutList className="size-3" />
+                    לפי ימים
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGrouping("status")}
+                    className={cn(
+                      "flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] transition-colors",
+                      grouping === "status"
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    <LayoutGrid className="size-3" />
+                    לפי סטטוס
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* ------------------------------------------------------- board */}
           <TabsContent value="board" className="mt-3 space-y-2">
-            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-md border border-healthy/25 bg-healthy/6 px-3 py-2 text-[12px] text-subtle">
-              <MessageCircle className="size-3.5 shrink-0 text-healthy" />
-              <span>
-                סמנו משימה כהושלמה, והודעת WhatsApp יוצאת לנמעני הפרויקט.
-              </span>
-              <button
-                type="button"
-                onClick={() => setTab("whatsapp")}
-                className="text-fg underline decoration-healthy/60 underline-offset-4 transition-colors hover:decoration-healthy"
-              >
-                מי מקבל מה
-              </button>
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                value={workspaceId}
-                onValueChange={(v) => {
-                  setWorkspaceId(v ?? "all");
-                  setProjectId("all");
-                }}
-              >
-                <SelectTrigger size="sm" className="w-44 text-[11.5px]">
-                  <span data-slot="select-value" className="flex flex-1">
-                    {workspaceId === "all"
-                      ? "כל מרחבי העבודה"
-                      : (WORKSPACES.find((w) => w.id === workspaceId)?.name ??
-                        "כל מרחבי העבודה")}
-                  </span>
-                </SelectTrigger>
-                <SelectContent dir="rtl" className="font-hebrew text-right">
-                  <SelectItem value="all">כל מרחבי העבודה</SelectItem>
-                  {WORKSPACES.map((w) => (
-                    <SelectItem key={w.id} value={w.id}>
-                      {w.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select
-                value={projectId}
-                onValueChange={(v) => setProjectId(v ?? "all")}
-              >
-                <SelectTrigger size="sm" className="w-52 text-[11.5px]">
-                  <span data-slot="select-value" className="flex flex-1">
-                    {projectId === "all"
-                      ? "כל הפרויקטים"
-                      : (projectOptions.find((p) => p.id === projectId)?.name ??
-                        "כל הפרויקטים")}
-                  </span>
-                </SelectTrigger>
-                <SelectContent dir="rtl" className="font-hebrew text-right">
-                  <SelectItem value="all">כל הפרויקטים</SelectItem>
-                  {projectOptions.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              {filtersActive && (
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={clearFilters}
-                  className="text-[11px] text-muted-foreground"
-                >
-                  <X className="size-3" />
-                  נקה סינון
-                </Button>
-              )}
-              <div className="ms-auto flex items-center gap-1 rounded-lg border border-border p-0.5">
+            {!embedded && (
+              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-md border border-healthy/25 bg-healthy/6 px-3 py-2 text-[12px] text-subtle">
+                <MessageCircle className="size-3.5 shrink-0 text-healthy" />
+                <span>
+                  סמנו משימה כהושלמה, והודעת WhatsApp יוצאת לנמעני הפרויקט.
+                </span>
                 <button
                   type="button"
-                  onClick={() => setGrouping("day")}
-                  className={cn(
-                    "flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] transition-colors",
-                    grouping === "day"
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground",
-                  )}
+                  onClick={() => goTab("whatsapp")}
+                  className="text-fg underline decoration-healthy/60 underline-offset-4 transition-colors hover:decoration-healthy"
                 >
-                  <LayoutList className="size-3" />
-                  לפי ימים
+                  מי מקבל מה
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setGrouping("status")}
-                  className={cn(
-                    "flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] transition-colors",
-                    grouping === "status"
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground",
-                  )}
-                >
-                  <LayoutGrid className="size-3" />
-                  לפי סטטוס
-                </button>
-              </div>
-            </div>
+              </p>
+            )}
 
             <WeeklyBoard
               entries={scoped}
+              spotlightId={spotlightId}
               grouping={grouping}
               weekStart={weekStart}
               nextWeekStart={nextWeekStart}
@@ -512,6 +618,8 @@ export default function RicherTaskDemo() {
               }
               selectedId={waProject}
               onSelect={setWaProject}
+              spotlight={waSpotlight}
+              replay={waReplay}
               entries={entries}
             />
           </TabsContent>

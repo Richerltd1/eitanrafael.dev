@@ -173,7 +173,7 @@ export default async function WorkPage({
             src={`/demo/${project.handle}`}
             handle={project.handle}
             note={project.demoNote}
-            tryThis={project.demoTry}
+            guide={project.demoGuide}
           />
         </div>
 

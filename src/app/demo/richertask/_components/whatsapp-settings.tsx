@@ -174,12 +174,18 @@ export function WhatsAppSettings({
   selectedId,
   onSelect,
   entries,
+  spotlight = false,
+  replay: guideReplay = 0,
 }: {
   notify: Record<string, ProjectNotify>;
   onChange: (projectId: string, next: ProjectNotify) => void;
   selectedId: string;
   onSelect: (projectId: string) => void;
   entries: WeeklyEntry[];
+  /** The case study's guide is pointing at the selected project. */
+  spotlight?: boolean;
+  /** Bumped by the guide to play the preview again. */
+  replay?: number;
 }) {
   const [event, setEvent] = useState<WaSendable>("done");
   const [replay, setReplay] = useState(0);
@@ -237,7 +243,12 @@ export function WhatsAppSettings({
                     key={p.id}
                     data-state={selected ? "selected" : undefined}
                     onClick={() => onSelect(p.id)}
-                    className="cursor-pointer data-[state=selected]:bg-brand/8"
+                    className={cn(
+                      "cursor-pointer transition-shadow duration-300 data-[state=selected]:bg-brand/8",
+                      selected &&
+                        spotlight &&
+                        "shadow-[inset_0_0_0_1px_var(--color-brand)]",
+                    )}
                   >
                     <TableCell className="py-1.5">
                       <button
@@ -317,7 +328,7 @@ export function WhatsAppSettings({
 
           {entry && !blocked && (
             <WhatsAppSend
-              key={`${selectedId}-${event}-${replay}`}
+              key={`${selectedId}-${event}-${replay}-${guideReplay}`}
               send={{ key: replay, event, entry, to }}
             />
           )}

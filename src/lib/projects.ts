@@ -1,3 +1,5 @@
+import type { GuideStep } from "@/lib/demo-guide";
+
 export type Project = {
   slug: string;
   name: string;
@@ -18,8 +20,8 @@ export type Project = {
   hardPart: { title: string; body: string };
   outcome: string;
   demoNote: string;
-  /** What to do in the demo to see the claim it exists to prove. */
-  demoTry?: string;
+  /** What the demo exists to prove, as steps its frame can perform. */
+  demoGuide?: GuideStep[];
 };
 
 export const projects: Project[] = [
@@ -126,8 +128,20 @@ export const projects: Project[] = [
       "It became the tool the team actually opens, across 1,300+ commits of iteration driven by watching people use it rather than by a roadmap.",
     demoNote:
       "The demo uses invented tasks, projects and people. Hebrew and right-to-left layout match the real application.",
-    demoTry:
-      "Tick any task on the weekly board as done. RicherTask sends the same WhatsApp message the team gets in production, through HookMyApp, to the people set for that project. In the WhatsApp tab, each project picks its recipients and which events notify them.",
+    demoGuide: [
+      {
+        id: "whatsapp-send",
+        title: "A finished task reaches WhatsApp",
+        detail:
+          "Tick any task. Its project's recipients get the real template message, sent through HookMyApp.",
+      },
+      {
+        id: "whatsapp-settings",
+        title: "Each project picks its recipients",
+        detail:
+          "Choose who gets messages, and for which events, project by project.",
+      },
+    ],
   },
 ];
 

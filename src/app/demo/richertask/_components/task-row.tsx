@@ -50,6 +50,7 @@ export function TaskRow({
   onOpen,
   canMove,
   nextWeekStart,
+  spotlight = false,
 }: {
   entry: WeeklyEntry;
   onToggle: (id: string) => void;
@@ -58,6 +59,7 @@ export function TaskRow({
   onOpen: (id: string) => void;
   canMove: boolean;
   nextWeekStart?: string;
+  spotlight?: boolean;
 }) {
   const done = entry.status === "completed";
   const moved = entry.status === "carried_over";
@@ -72,6 +74,7 @@ export function TaskRow({
         "group flex items-start gap-2.5 border-b border-border/60 px-3 py-2 transition-colors last:border-b-0",
         done ? "bg-healthy/4 hover:bg-healthy/8" : "hover:bg-muted/30",
         moved && "opacity-60",
+        spotlight && "bg-brand/8 shadow-[inset_0_0_0_1px_var(--color-brand)]",
       )}
     >
       <button
@@ -87,6 +90,7 @@ export function TaskRow({
             ? "border-healthy bg-healthy text-ink"
             : "border-muted-foreground/40 hover:border-healthy/70 hover:bg-healthy/10",
           moved && "cursor-not-allowed opacity-50",
+          spotlight && !done && "border-brand ring-4 ring-brand/30",
         )}
       >
         <Check

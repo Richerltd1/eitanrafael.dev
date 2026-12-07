@@ -437,6 +437,38 @@ test.describe("case studies", () => {
     });
   }
 
+  test("richertask: the guide's steps drive the demo and check off", async ({
+    page,
+  }) => {
+    await page.goto("/work/richertask");
+    const guide = page.getByRole("list", { name: "What this demo shows" });
+    const steps = guide.getByRole("listitem");
+    await expect(steps).toHaveCount(2);
+
+    // "Show me" boots the demo by itself; no separate start click needed.
+    await steps.nth(0).getByRole("button", { name: "Show me" }).click();
+    const demo = page.frameLocator("iframe");
+    const toast = demo
+      .getByRole("status")
+      .filter({ hasText: "סטטוס המשימה עודכן" });
+    await expect(toast).toBeVisible({ timeout: 15_000 });
+    await expect(
+      steps.nth(0).getByRole("button", { name: "Show again" }),
+    ).toBeVisible();
+
+    await steps.nth(1).getByRole("button", { name: "Show me" }).click();
+    await expect(demo.getByText("richertask_task_status_v3")).toBeVisible();
+    await expect(
+      steps.nth(1).getByRole("button", { name: "Show again" }),
+    ).toBeVisible();
+
+    // Replaying a step scrolls inside the demo, never the page around it.
+    const before = await page.evaluate(() => window.scrollY);
+    await steps.nth(0).getByRole("button", { name: "Show again" }).click();
+    await expect(toast).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  });
+
   test("unknown slug 404s", async ({ page }) => {
     const response = await page.goto("/work/does-not-exist");
     expect(response?.status()).toBe(404);
