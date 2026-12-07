@@ -3,18 +3,33 @@ import { test, expect } from "@playwright/test";
 const SLUGS = ["command-center", "agents-hub", "richertask"];
 
 test.describe("mobile", () => {
-  test("the portrait card stays static on touch devices", async ({ page }) => {
+  test("the Character stays put on touch and never swallows a scroll", async ({
+    page,
+  }) => {
     await page.goto("/");
+    const him = page.locator("#character");
+    await expect(him).toBeVisible();
 
-    // On coarse pointers the glide/mini-collapse loop must not run: it
-    // translates the card into a gutter the phone viewport clips entirely.
-    await page.evaluate(() => window.scrollTo(0, 1500));
-    await page.waitForTimeout(600);
+    // No grab on touch: no grab cursor, and the browser keeps the gesture.
+    expect(
+      await him.evaluate((el) => getComputedStyle(el).touchAction),
+    ).toBe("auto");
+    const box = (await him.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(him).toHaveAttribute("data-state", "idle");
+    await expect(him).toHaveAttribute("data-face", "0");
+  });
 
-    const transform = await page
-      .locator("#hero-card")
-      .evaluate((el) => el.style.transform || "");
-    expect(transform).toBe("");
+  test("both actions sit on the first screen", async ({ page }) => {
+    await page.goto("/");
+    const viewport = page.viewportSize()!;
+    for (const name of [/^email me$/i, /^download résumé$/i]) {
+      const box = (await page
+        .getByRole("link", { name })
+        .first()
+        .boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+    }
   });
 
   test("home does not scroll horizontally", async ({ page }) => {
@@ -48,8 +63,8 @@ test.describe("mobile", () => {
     }) => {
       await page.goto(`/work/${slug}`);
 
-      // The demo frame breaks out of the prose column to ~1200px, which is
-      // exactly the kind of thing that overflows small screens.
+      // Giant display type is exactly the kind of thing that overflows
+      // small screens.
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth -

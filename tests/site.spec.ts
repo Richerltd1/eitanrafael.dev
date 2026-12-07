@@ -1,10 +1,27 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 const SYSTEMS = [
   { slug: "command-center", name: "Automations Command Center" },
   { slug: "agents-hub", name: "Richer AI Agents Hub" },
   { slug: "richertask", name: "RicherTask" },
 ];
+
+/** The Character's face, read from the attribute the component keeps current. */
+const face = (page: Page) =>
+  page.locator("#character").getAttribute("data-face");
+
+/** Horizontal offset of the part of him that moves when dragged. */
+const dragX = (page: Page) =>
+  page
+    .locator("#character > div")
+    .first()
+    .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+
+/** The middle of his body, where a visitor would grab him. */
+async function grabPoint(page: Page) {
+  const box = (await page.locator("#character").boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height * 0.45 };
+}
 
 test.describe("home", () => {
   test("lists all three systems, each linking to its case study", async ({
@@ -13,52 +30,48 @@ test.describe("home", () => {
     await page.goto("/");
 
     for (const system of SYSTEMS) {
-      const link = page.getByRole("link", { name: new RegExp(system.name) });
-      await expect(link).toBeVisible();
-      await expect(link).toHaveAttribute("href", `/work/${system.slug}`);
+      // Twice each: in the first screen's strip and as a full row below.
+      const links = page.locator(`a[href="/work/${system.slug}"]`);
+      await expect(links).toHaveCount(2);
+      await expect(links.first()).toBeVisible();
+      await expect(links.first()).toContainText(system.name);
     }
   });
 
-  test("leads with the name and states the positioning", async ({ page }) => {
-    await page.goto("/");
-
-    // The h1 is the name, split across an outlined and a solid word.
-    const h1 = page.getByRole("heading", { level: 1 });
-    await expect(h1).toContainText("Eitan");
-    await expect(h1).toContainText("Rafael");
-
-    // The positioning claim moved out of the h1 into the intro line.
-    await expect(page.locator("#intro-line")).toContainText(
-      /production systems where CRMs, messaging APIs and AI agents meet/i,
-    );
-
-    await expect(
-      page.getByRole("link", { name: /get in touch/i }).first(),
-    ).toBeVisible();
-  });
-
-  test("each work card carries a filled, pressable-looking affordance", async ({
+  test("leads with the name, the role and both actions above the fold", async ({
     page,
   }) => {
     await page.goto("/");
 
-    const pills = page.getByText("Open case study");
-    await expect(pills).toHaveCount(SYSTEMS.length);
+    const h1 = page.getByRole("heading", { level: 1 });
+    await expect(h1).toContainText("Eitan");
+    await expect(h1).toContainText("Rafael");
+    await expect(page.locator("#role-line")).toHaveText(
+      "Automation & AI agent engineer",
+    );
 
-    // Regression: this shipped as an outlined pill, which is this site's badge
-    // treatment (the synthetic-data labels use it), so it read as a label
-    // rather than a control. It must stay filled.
-    const bg = await pills
-      .first()
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(bg).toBe("rgb(201, 241, 88)");
+    // Recruiters first: the two conversions are on the first screen.
+    const viewport = page.viewportSize()!;
+    for (const name of [/^email me$/i, /^download résumé$/i]) {
+      const action = page.getByRole("link", { name }).first();
+      await expect(action).toBeVisible();
+      const box = (await action.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+    }
+  });
+
+  test("each system row says where it leads", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("Open the case study")).toHaveCount(
+      SYSTEMS.length,
+    );
   });
 
   test("reveal content is visible without relying on animation", async ({
     page,
   }) => {
     await page.goto("/");
-    await expect(page.locator("#intro-line")).toBeVisible();
+    await expect(page.locator("#role-line")).toBeVisible();
   });
 
   test("the resume is downloadable from the contact section", async ({
@@ -66,7 +79,8 @@ test.describe("home", () => {
   }) => {
     await page.goto("/");
 
-    // The hero carries a résumé link too; this test is about the contact one.
+    // The first screen carries a résumé link too; this test is about the
+    // contact one.
     const resume = page
       .locator("#contact")
       .getByRole("link", { name: /résumé/i });
@@ -79,216 +93,224 @@ test.describe("home", () => {
     expect(res.status()).toBe(200);
     expect(res.headers()["content-type"]).toContain("pdf");
   });
+});
 
-  test("the portrait can be grabbed, reacts, and springs back", async ({
+test.describe("the Character", () => {
+  test("stands still at rest, grins on hover, and stays put", async ({
     page,
   }) => {
     await page.goto("/");
-    const img = page.locator("#hero-portrait");
-    await expect(img).toHaveAttribute("src", /portrait-1\.webp/);
-    await expect(img).toHaveCSS("cursor", "grab");
+    const him = page.locator("#character");
+    await expect(him).toHaveAttribute("data-face", "0");
+    await expect(him).toHaveAttribute("data-state", "idle");
+    await expect(him).toHaveCSS("cursor", "grab");
 
-    const box = (await img.boundingBox())!;
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
-
-    // Grab: he goes wide-eyed and the whole page shows the fist.
-    await page.mouse.move(cx, cy);
-    await page.mouse.down();
-    await expect(img).toHaveAttribute("src", /portrait-6\.webp/);
-
-    // Drag: the card follows the pointer. Regression guard — this once
-    // silently did nothing because the rAF loop and the handlers lived in
-    // different effect closures.
-    const dragX = () =>
-      page
-        .locator("#hero-card")
-        .evaluate(
-          (el) => new DOMMatrix(getComputedStyle(el).transform).m41,
-        );
-    await page.mouse.move(cx + 120, cy + 60, { steps: 10 });
-    await expect.poll(dragX).toBeGreaterThan(40);
-
-    // Release: springs back to the slot and the face recovers to the grin.
-    await page.mouse.up();
-    await expect(img).toHaveAttribute("src", /portrait-1\.webp/, {
-      timeout: 6000,
-    });
+    // He breathes: a running animation, not a static figure.
     await expect
-      .poll(async () => Math.abs(await dragX()), { timeout: 6000 })
-      .toBeLessThan(2);
+      .poll(() =>
+        him
+          .locator(".k-breathe")
+          .evaluate((el) => getComputedStyle(el).animationName),
+      )
+      .toBe("k-breathe");
+
+    const p = await grabPoint(page);
+    await page.mouse.move(p.x, p.y);
+    await expect(him).toHaveAttribute("data-face", "1");
+    await page.mouse.move(5, 5);
+    await expect(him).toHaveAttribute("data-face", "0");
+
+    // Anchored: scrolling the page never moves him out of the first screen.
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await page.waitForTimeout(400);
+    expect(await dragX(page)).toBe(0);
   });
 
-  test("he can be dragged all the way to the left edge", async ({ page }) => {
+  test("blinks on his own", async ({ page }) => {
     await page.goto("/");
-    const img = page.locator("#hero-portrait");
-    const box = (await img.boundingBox())!;
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
-
-    // Regression: the offset was clamped to ±half a viewport, and since he
-    // rests on the right he could never reach the left side of the page.
-    await page.mouse.move(cx, cy);
-    await page.mouse.down();
-    await page.mouse.move(20, cy, { steps: 12 });
-
+    // The closed lids are separate images, mounted only while he blinks.
     await expect
-      .poll(async () => (await img.boundingBox())!.x, { timeout: 3000 })
+      .poll(
+        () => page.locator('#character img[src*="blink-"]').count(),
+        { timeout: 9000, intervals: [50] },
+      )
+      .toBeGreaterThan(0);
+  });
+
+  test("his eyes follow the cursor", async ({ page }) => {
+    await page.goto("/");
+    const p = await grabPoint(page);
+    // Far to the left of him, level with his face.
+    await page.mouse.move(10, p.y - 200);
+    await expect(page.locator('#character img[src*="eyes-"]')).toHaveCount(2);
+  });
+
+  test("can be grabbed, reacts, and springs back", async ({ page }) => {
+    await page.goto("/");
+    const him = page.locator("#character");
+    const p = await grabPoint(page);
+
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    await expect(him).toHaveAttribute("data-face", "6");
+    await expect(him).toHaveAttribute("data-state", "held");
+
+    // Drag: he follows the pointer.
+    await page.mouse.move(p.x + 160, p.y + 60, { steps: 10 });
+    await expect.poll(() => dragX(page)).toBeGreaterThan(60);
+
+    // Release: relief, then home.
+    await page.mouse.up();
+    await expect(him).toHaveAttribute("data-face", "1");
+    await expect(him).toHaveAttribute("data-state", "idle", { timeout: 4000 });
+    expect(Math.abs(await dragX(page))).toBeLessThan(1);
+  });
+
+  test("can be dragged all the way to the left edge", async ({ page }) => {
+    await page.goto("/");
+    const p = await grabPoint(page);
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    await page.mouse.move(20, p.y, { steps: 12 });
+    await expect
+      .poll(
+        async () =>
+          (await page.locator("#character > div").first().boundingBox())!.x,
+        { timeout: 3000 },
+      )
       .toBeLessThan(120);
-
     await page.mouse.up();
   });
 
-  test("release glides him home instead of teleporting", async ({ page }) => {
+  test("glides home on release instead of teleporting", async ({ page }) => {
     await page.goto("/");
-    const img = page.locator("#hero-portrait");
-    const box = (await img.boundingBox())!;
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
-    const dragX = () =>
-      page
-        .locator("#hero-card")
-        .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
-
-    await page.mouse.move(cx, cy);
+    const p = await grabPoint(page);
+    await page.mouse.move(p.x, p.y);
     await page.mouse.down();
-    await page.mouse.move(cx - 240, cy, { steps: 10 });
-    await expect.poll(dragX).toBeLessThan(-120);
+    await page.mouse.move(p.x - 240, p.y, { steps: 10 });
+    await expect.poll(() => dragX(page)).toBeLessThan(-150);
 
     await page.mouse.up();
-    // Shortly after release he must still be visibly away from home —
-    // a teleport would already read ~0 here.
-    await page.waitForTimeout(250);
-    expect(Math.abs(await dragX())).toBeGreaterThan(30);
-    // …and he still settles home eventually.
-    await expect
-      .poll(async () => Math.abs(await dragX()), { timeout: 6000 })
-      .toBeLessThan(2);
+    // A few frames after release he is still well away from home.
+    expect(Math.abs(await dragX(page))).toBeGreaterThan(30);
+    await expect(page.locator("#character")).toHaveAttribute(
+      "data-state",
+      "idle",
+      { timeout: 4000 },
+    );
   });
 
   test("holding him too long makes him worried", async ({ page }) => {
     await page.goto("/");
-    const img = page.locator("#hero-portrait");
-    const box = (await img.boundingBox())!;
-
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const p = await grabPoint(page);
+    await page.mouse.move(p.x, p.y);
     await page.mouse.down();
-    await expect(img).toHaveAttribute("src", /portrait-6\.webp/);
-
-    // After 3s of being held he switches to the worried face.
-    await expect(img).toHaveAttribute("src", /portrait-3\.webp/, {
-      timeout: 4500,
-    });
+    await expect.poll(() => face(page)).toBe("6");
+    await expect
+      .poll(() => face(page), { timeout: 4500 })
+      .toBe("3");
     await page.mouse.up();
   });
 
   test("shaking him brings on the worried face early", async ({ page }) => {
     await page.goto("/");
-    const img = page.locator("#hero-portrait");
-    const box = (await img.boundingBox())!;
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
-
-    await page.mouse.move(cx, cy);
+    const p = await grabPoint(page);
+    await page.mouse.move(p.x, p.y);
     await page.mouse.down();
-    await expect(img).toHaveAttribute("src", /portrait-6\.webp/);
-
-    // Rapid back-and-forth: direction reversals, not distance, are the signal.
     for (let i = 0; i < 6; i++) {
-      await page.mouse.move(cx - 40, cy);
-      await page.mouse.move(cx + 40, cy);
+      await page.mouse.move(p.x - 40, p.y);
+      await page.mouse.move(p.x + 40, p.y);
     }
-
-    // Worried well before the 3s long-hold could account for it.
-    await expect(img).toHaveAttribute("src", /portrait-3\.webp/, {
-      timeout: 1500,
-    });
+    // Well before the 3 s long hold could account for it.
+    await expect.poll(() => face(page), { timeout: 1500 }).toBe("3");
     await page.mouse.up();
   });
 
-  test("a long drop lands with a squash-bounce", async ({ page }) => {
+  test("a long drop lands with a squash", async ({ page }) => {
     await page.goto("/");
-    const img = page.locator("#hero-portrait");
-    const box = (await img.boundingBox())!;
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
-
-    await page.mouse.move(cx, cy);
+    const p = await grabPoint(page);
+    await page.mouse.move(p.x, p.y);
     await page.mouse.down();
-    await page.mouse.move(cx - 320, cy, { steps: 8 });
+    await page.mouse.move(p.x - 320, p.y, { steps: 8 });
+    await expect.poll(() => dragX(page)).toBeLessThan(-200);
     await page.mouse.up();
 
-    // When the glide settles, the frame plays a WAAPI squash animation.
-    // Constant 100ms probing so the 650ms window can't slip between polls.
     await expect
       .poll(
-        () =>
-          page.evaluate(() => {
-            const frame = document.getElementById("hero-portrait")!
-              .parentElement!;
-            return frame.getAnimations().length;
-          }),
-        { timeout: 8000, intervals: [100] },
+        () => page.locator("#character .k-lander[data-land]").count(),
+        { timeout: 5000, intervals: [50] },
       )
-      .toBeGreaterThan(0);
+      .toBe(1);
   });
 
-  test("five quick clicks spin the face slot machine", async ({ page }) => {
+  test("five quick clicks spin his face like a slot reel", async ({
+    page,
+  }) => {
     await page.goto("/");
-    const img = page.locator("#hero-portrait");
-    const box = (await img.boundingBox())!;
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
-
-    // Record every face the reel shows — polling would race the fast steps.
+    // Record every face the reel shows; polling would race the fast steps.
     await page.evaluate(() => {
-      const el = document.getElementById("hero-portrait")!;
-      const seen = new Set<string>();
-      const w = window as unknown as { __reelFaces: Set<string> };
-      w.__reelFaces = seen;
+      const el = document.getElementById("character")!;
+      const w = window as unknown as { __faces: Set<string> };
+      w.__faces = new Set();
       new MutationObserver(() => {
-        const m = el.getAttribute("src")?.match(/portrait-(\d)/);
-        if (m) seen.add(m[1]);
-      }).observe(el, { attributes: true, attributeFilter: ["src"] });
+        w.__faces.add(el.getAttribute("data-face") ?? "");
+      }).observe(el, { attributes: true, attributeFilter: ["data-face"] });
     });
 
-    await page.mouse.move(cx, cy);
+    const p = await grabPoint(page);
+    await page.mouse.move(p.x, p.y);
     for (let i = 0; i < 5; i++) {
       await page.mouse.down();
       await page.mouse.up();
     }
 
-    // The reel runs ~2.3s and shows every non-grin face at least twice.
     await expect
       .poll(
         () =>
           page.evaluate(
             () =>
-              (window as unknown as { __reelFaces: Set<string> }).__reelFaces
-                .size,
+              (window as unknown as { __faces: Set<string> }).__faces.size,
           ),
         { timeout: 6000, intervals: [200] },
       )
       .toBeGreaterThanOrEqual(6);
-
-    // And it pays out on the grin before handing the face back.
-    await expect(img).toHaveAttribute("src", /portrait-1\.webp/, {
-      timeout: 6000,
-    });
+    // It pays out on the grin.
+    await expect.poll(() => face(page), { timeout: 6000 }).toBe("1");
   });
 
   test("double-click earns the wink and OK sign", async ({ page }) => {
     await page.goto("/");
-    const img = page.locator("#hero-portrait");
-    const box = (await img.boundingBox())!;
+    const p = await grabPoint(page);
+    await page.mouse.dblclick(p.x, p.y);
+    await expect.poll(() => face(page), { timeout: 2000 }).toBe("4");
+    // He hands the face back afterwards (grin, since the cursor is on him).
+    await expect.poll(() => face(page), { timeout: 4000 }).toBe("1");
+  });
 
-    await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(img).toHaveAttribute("src", /portrait-4\.webp/, {
-      timeout: 2000,
-    });
-    // And he hands the face back afterwards.
-    await expect(img).toHaveAttribute("src", /portrait-1\.webp/, {
-      timeout: 4000,
+  test.describe("with reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+
+    test("he is still: no breathing, no blinking, no grab", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      const him = page.locator("#character");
+      expect(
+        await him
+          .locator(".k-breathe")
+          .evaluate((el) => getComputedStyle(el).animationName),
+      ).toBe("none");
+
+      const p = await grabPoint(page);
+      await page.mouse.move(p.x, p.y);
+      await page.mouse.down();
+      await page.mouse.move(p.x + 150, p.y, { steps: 6 });
+      await expect(him).toHaveAttribute("data-state", "idle");
+      expect(await dragX(page)).toBe(0);
+      await page.mouse.up();
+      await expect(page.locator('#character img[src*="blink-"]')).toHaveCount(
+        0,
+      );
     });
   });
 });
@@ -305,25 +327,30 @@ test.describe("no JavaScript at all", () => {
     await page.goto("/");
 
     for (const text of [
-      "Systems I built and run",
+      "Systems I built",
       "Automations Command Center",
+      "Also in production",
       "Currently",
       "What I work with",
-      "Get in touch",
+      "Email me",
     ]) {
       const el = page.getByText(text, { exact: false }).first();
       await expect(el).toBeVisible();
-      // Visible AND actually opaque — opacity-0 elements pass toBeVisible.
-      expect(
-        await el.evaluate((node) => {
-          let n: Element | null = node;
-          while (n) {
-            if (parseFloat(getComputedStyle(n).opacity) === 0) return 0;
-            n = n.parentElement;
-          }
-          return 1;
-        }),
-      ).toBe(1);
+      // Visible AND actually opaque: opacity-0 elements pass toBeVisible.
+      // Polled, because the first screen's load animation still plays
+      // without JS (it is pure CSS) and must simply finish visible.
+      await expect
+        .poll(() =>
+          el.evaluate((node) => {
+            let n: Element | null = node;
+            while (n) {
+              if (parseFloat(getComputedStyle(n).opacity) === 0) return 0;
+              n = n.parentElement;
+            }
+            return 1;
+          }),
+        )
+        .toBe(1);
     }
   });
 
