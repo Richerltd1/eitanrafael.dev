@@ -3,27 +3,48 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 
 /**
- * The share card — what WhatsApp/LinkedIn/Telegram render when the link is
- * pasted. Generated at build time from the same tokens the site uses; the
- * fonts are TTF copies of the brand faces because satori cannot read the
- * woff2 files next/font ships.
+ * The share card: what WhatsApp, LinkedIn and Telegram show when the link is
+ * pasted. It is the home page's first screen in miniature: the name split by
+ * the Character on the cobalt sheet, and the cream stub with the role.
+ *
+ * Satori cannot read the woff2 files next/font ships, or webp, so the fonts
+ * and the Character are TTF/PNG copies made by scripts/og/build_assets.py.
  */
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt =
-  "Eitan Rafael — AI Agent & Automation Engineer. Production systems you can run at eitanrafael.vercel.app";
+  "Eitan Rafael, automation and AI agent engineer. Production systems you can run at eitanrafael.vercel.app";
 
 const ASSETS = path.join(process.cwd(), "src/assets/og");
 
+const COBALT = "#1f40d0";
+const PAPER = "#f1eadb";
+const INK = "#15130f";
+const INK_SOFT = "#4a463d";
+
+// The home page's ROLE line, word for word.
+const ROLE = "Automation & AI agent engineer";
+
+const STUB = 156;
+const NAME_SIZE = 232;
+
 export default async function OpengraphImage() {
-  const [archivo700, archivo500, plexMono, portrait] = await Promise.all([
-    readFile(path.join(ASSETS, "archivo-700.ttf")),
-    readFile(path.join(ASSETS, "archivo-500.ttf")),
-    readFile(path.join(ASSETS, "plexmono-400.ttf")),
-    readFile(path.join(ASSETS, "portrait.png")),
+  const [gothic, geist, geistMono, character] = await Promise.all([
+    readFile(path.join(ASSETS, "league-gothic.ttf")),
+    readFile(path.join(ASSETS, "geist-500.ttf")),
+    readFile(path.join(ASSETS, "geist-mono-500.ttf")),
+    readFile(path.join(ASSETS, "character.png")),
   ]);
-  const portraitSrc = `data:image/png;base64,${portrait.toString("base64")}`;
+  const characterSrc = `data:image/png;base64,${character.toString("base64")}`;
+
+  const name = {
+    fontFamily: "League Gothic",
+    fontSize: NAME_SIZE,
+    lineHeight: 0.8,
+    color: PAPER,
+    display: "flex",
+  } as const;
 
   return new ImageResponse(
     (
@@ -32,157 +53,80 @@ export default async function OpengraphImage() {
           width: "100%",
           height: "100%",
           display: "flex",
-          background: "linear-gradient(180deg, #0F131B 0%, #090C10 70%)",
-          padding: "56px 64px",
-          fontFamily: "Archivo",
+          flexDirection: "column",
+          background: PAPER,
+          fontFamily: "Geist",
         }}
       >
-        {/* Left: name, title, positioning, domain */}
+        {/* The cobalt sheet: the name, split by the Character. */}
         <div
           style={{
+            height: size.height - STUB,
             display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            flexGrow: 1,
-            paddingRight: 48,
+            alignItems: "flex-end",
+            justifyContent: "center",
+            gap: 26,
+            background: COBALT,
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <div
-              style={{
-                fontSize: 96,
-                fontWeight: 700,
-                color: "#E8EAEE",
-                letterSpacing: 2,
-                lineHeight: 1,
-                display: "flex",
-              }}
-            >
-              EITAN
-            </div>
-            <div
-              style={{
-                fontSize: 96,
-                fontWeight: 700,
-                color: "#C9F158",
-                letterSpacing: 2,
-                lineHeight: 1.05,
-                display: "flex",
-              }}
-            >
-              RAFAEL
-            </div>
-            <div
-              style={{
-                marginTop: 28,
-                fontSize: 34,
-                fontWeight: 500,
-                color: "#A4A9B2",
-                display: "flex",
-              }}
-            >
-              AI Agent & Automation Engineer
-            </div>
-            <div
-              style={{
-                marginTop: 18,
-                fontSize: 26,
-                fontWeight: 500,
-                color: "#737A86",
-                lineHeight: 1.35,
-                display: "flex",
-                maxWidth: 640,
-              }}
-            >
-              Three production systems you can run — not read about.
-            </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <div
-              style={{
-                width: 14,
-                height: 14,
-                borderRadius: 999,
-                background: "#3FD5BE",
-                display: "flex",
-              }}
-            />
-            <div
-              style={{
-                fontFamily: "IBM Plex Mono",
-                fontSize: 30,
-                color: "#C9F158",
-                display: "flex",
-              }}
-            >
-              eitanrafael.vercel.app
-            </div>
-          </div>
+          <div style={{ ...name, marginBottom: 74 }}>EITAN</div>
+          <img src={characterSrc} width={216} height={444} alt="" />
+          <div style={{ ...name, marginBottom: 74 }}>RAFAEL</div>
         </div>
 
-        {/* Right: the pixel portrait in its card frame */}
+        {/* The cream stub: who, and where to find him. */}
         <div
           style={{
+            height: STUB,
             display: "flex",
-            flexDirection: "column",
-            border: "3px solid rgba(201, 241, 88, 0.55)",
-            borderRadius: 18,
-            background: "#10141A",
-            padding: "0 28px",
-            overflow: "hidden",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "0 48px",
+            borderTop: `4px solid ${INK}`,
           }}
         >
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div
+              style={{
+                fontSize: 44,
+                color: INK,
+                display: "flex",
+              }}
+            >
+              {ROLE}
+            </div>
+            <div
+              style={{
+                fontFamily: "Geist Mono",
+                fontSize: 22,
+                color: INK_SOFT,
+                display: "flex",
+              }}
+            >
+              ~340 automations in production at Richer LTD
+            </div>
+          </div>
           <div
             style={{
               display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "14px 4px",
-              borderBottom: "1px solid #232A34",
+              background: COBALT,
+              color: PAPER,
+              fontFamily: "Geist Mono",
+              fontSize: 24,
+              padding: "16px 22px",
             }}
           >
-            <div
-              style={{
-                width: 10,
-                height: 10,
-                background: "#C9F158",
-                display: "flex",
-              }}
-            />
-            <div
-              style={{
-                fontFamily: "IBM Plex Mono",
-                fontSize: 18,
-                letterSpacing: 4,
-                color: "#A4A9B2",
-                display: "flex",
-              }}
-            >
-              EITAN.PNG
-            </div>
+            eitanrafael.vercel.app
           </div>
-          <img
-            src={portraitSrc}
-            width={228}
-            height={468}
-            style={{ marginTop: 12 }}
-            alt=""
-          />
         </div>
       </div>
     ),
     {
       ...size,
       fonts: [
-        { name: "Archivo", data: archivo700, weight: 700, style: "normal" },
-        { name: "Archivo", data: archivo500, weight: 500, style: "normal" },
-        {
-          name: "IBM Plex Mono",
-          data: plexMono,
-          weight: 400,
-          style: "normal",
-        },
+        { name: "League Gothic", data: gothic, weight: 400, style: "normal" },
+        { name: "Geist", data: geist, weight: 500, style: "normal" },
+        { name: "Geist Mono", data: geistMono, weight: 500, style: "normal" },
       ],
     },
   );

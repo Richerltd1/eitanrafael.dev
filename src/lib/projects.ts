@@ -103,7 +103,7 @@ export const projects: Project[] = [
     stack: ["Next.js", "TypeScript", "Supabase", "Row Level Security", "Vercel"],
     scale: [
       { label: "Commits", value: "1,300+" },
-      { label: "Use", value: "Daily, in production" },
+      { label: "Used in production", value: "Daily" },
       { label: "Access model", value: "Per-user RLS" },
     ],
     problem:

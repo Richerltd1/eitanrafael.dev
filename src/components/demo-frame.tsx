@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { track } from "@vercel/analytics";
 import { ArrowUpRight, Play } from "lucide-react";
 
@@ -23,8 +24,8 @@ type DemoFrameProps = {
  * below 1024px, so a smaller frame shows a degraded version of the thing it
  * is meant to prove. Below that, the demo opens in its own tab.
  *
- * The frame is drawn in the poster world (hard ink edges, cobalt facade);
- * the demo inside keeps its own dark dashboard look.
+ * The frame is drawn in the poster world (hard ink edges, a cobalt slab
+ * over a still of the demo); the demo inside keeps its own dark look.
  */
 export function DemoFrame({ src, handle, note }: DemoFrameProps) {
   const [booted, setBooted] = useState(false);
@@ -68,16 +69,30 @@ export function DemoFrame({ src, handle, note }: DemoFrameProps) {
                 track("Demo Launch", { demo: handle, mode: "inline" });
                 setBooted(true);
               }}
-              className="on-cobalt group flex size-full cursor-pointer flex-col items-center justify-center gap-6 bg-cobalt text-paper"
+              className="group relative block size-full cursor-pointer text-left"
             >
-              <span className="flex size-20 items-center justify-center bg-paper text-cobalt transition-transform duration-300 ease-out group-hover:scale-110 motion-reduce:transition-none">
-                <Play aria-hidden className="size-8 fill-cobalt" />
-              </span>
-              <span className="font-gothic text-[clamp(3rem,6vw,6rem)] leading-none uppercase">
-                Start the demo
-              </span>
-              <span className="font-geist-mono text-xs tracking-[0.08em] text-mist uppercase">
-                Loads here, on synthetic data
+              {/* A still of the real demo, captured by
+                  scripts/demo-previews/capture.mjs, so the frame shows what
+                  will load instead of an empty colour field. */}
+              <Image
+                src={`/demo-previews/${handle}.webp`}
+                alt=""
+                fill
+                sizes="(min-width: 1024px) 92vw, 1px"
+                className="object-cover object-top"
+              />
+              <span className="on-cobalt absolute bottom-0 left-0 flex items-end gap-5 bg-cobalt p-6 pr-9 text-paper transition-colors duration-200 group-hover:bg-paper group-hover:text-ink motion-reduce:transition-none">
+                <span className="flex size-16 shrink-0 items-center justify-center bg-paper text-cobalt transition-colors duration-200 group-hover:bg-cobalt group-hover:text-paper motion-reduce:transition-none">
+                  <Play aria-hidden className="size-7 fill-current" />
+                </span>
+                <span className="flex flex-col gap-2">
+                  <span className="font-gothic text-[clamp(2.75rem,4.6vw,4.75rem)] leading-[0.85] uppercase">
+                    Start the demo
+                  </span>
+                  <span className="font-geist-mono text-xs tracking-[0.08em] text-mist uppercase group-hover:text-ink-soft">
+                    Loads here, on synthetic data
+                  </span>
+                </span>
               </span>
             </button>
           )}
