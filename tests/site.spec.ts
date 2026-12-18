@@ -47,7 +47,7 @@ test.describe("home", () => {
     await expect(h1).toContainText("Eitan");
     await expect(h1).toContainText("Rafael");
     await expect(page.locator("#role-line")).toHaveText(
-      "Automation & AI agent engineer",
+      "Forward Deployed & GTM engineer",
     );
 
     // Recruiters first: the two conversions are on the first screen.

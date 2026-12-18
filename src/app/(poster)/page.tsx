@@ -13,24 +13,28 @@ import { EMAIL, RESUME } from "@/lib/contact";
 import { projects } from "@/lib/projects";
 import { shipped } from "@/lib/shipped";
 
-const ROLE = "Automation & AI agent engineer";
+const ROLE = "Forward Deployed & GTM engineer";
 const LEAD =
-  "I build automations, integrations and AI agents for real businesses, and I keep them running.";
+  "I build AI agents and automations that turn leads into meetings and sales, and I keep them running.";
 /** The résumé's numbers, nothing else. */
 const PROOF = [
+  "293 meetings and 86 deals from one WhatsApp sales agent",
   "~340 automations in production at Richer LTD",
-  "40+ projects for 25+ businesses through Ethed, my practice",
 ];
 
 /** Grouped as on the résumé, so the two never disagree. */
 const CAPABILITIES = [
   {
+    label: "GTM",
+    body: "Lead routing and qualification, AI sales agents, funnel tracking, CRM sync, Meta Pixel, billing with Cardcom",
+  },
+  {
     label: "Automation",
-    body: "Make.com, n8n with JavaScript Code nodes, REST APIs, webhooks, event-driven flows, CRM sync, lead routing and qualification, error alerting, scheduled jobs",
+    body: "Make.com, n8n with JavaScript Code nodes, REST APIs, webhooks, event-driven flows, error alerting",
   },
   {
     label: "AI",
-    body: "Agent development, multi-agent systems, voice agents, MCP servers, RAG, LLM observability with Langfuse, OpenAI, Claude, Claude Code, Gemini, ElevenLabs",
+    body: "Agent development, multi-agent systems, voice agents, MCP servers, RAG, agent evaluation, LLM observability with Langfuse, OpenAI, Claude, Claude Code, Gemini, ElevenLabs",
   },
   {
     label: "Engineering",
@@ -38,7 +42,7 @@ const CAPABILITIES = [
   },
   {
     label: "Platforms",
-    body: "Fireberry CRM, WhatsApp Business API (GreenAPI, HookMyApp, Periskope), Telegram, Google Workspace, Airtable, Monday",
+    body: "Fireberry CRM, WhatsApp Business API (GreenAPI, HookMyApp, Periskope), Airtable, Monday, Base44",
   },
   {
     label: "With clients",

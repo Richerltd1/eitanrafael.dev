@@ -26,6 +26,40 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    slug: "agents-hub",
+    name: "Richer AI Agents Hub",
+    tagline: "WhatsApp AI agents that qualify leads",
+    handle: "agents-hub",
+    client: "Richer College, first agent for Setton Brothers",
+    role: "Sole engineer",
+    period: "2025–2026",
+    summary:
+      "One system running several AI agents, each on its own WhatsApp number, qualifying inbound leads in Hebrew before a salesperson ever opens the conversation.",
+    stack: ["React", "Supabase", "WhatsApp Business API", "OpenAI", "Langfuse", "Vercel"],
+    scale: [
+      { label: "Leads processed", value: "7,414" },
+      { label: "Engaged in conversation", value: "1,664" },
+      { label: "Meetings booked", value: "293" },
+      { label: "Deals closed", value: "86" },
+    ],
+    problem:
+      "The business bought cheap, low-intent leads in volume. Reps burned their day on people who would never buy, and the genuinely interested ones waited hours for a first reply, and by then they had cooled. The instinct was to hire more reps. The actual problem was that no qualification happened before human time was spent.",
+    build: [
+      "Built a multi-agent architecture: one shared platform, several independent agents, each with its own WhatsApp number, prompt and configuration.",
+      "Each agent opens the conversation in Hebrew within seconds, asks the qualifying questions a rep would ask, handles the common hesitations, and books a meeting when the lead is ready.",
+      "Anything outside the agent's scope hands off to a human with the conversation history attached, so the rep starts informed instead of starting over.",
+      "Instrumented every conversation with Langfuse, so prompt changes could be judged on booking rate rather than on how the output read.",
+    ],
+    hardPart: {
+      title: "Knowing when to stop talking",
+      body: "The failure mode of a qualification agent isn't a wrong answer, it's refusing to let go: pushing for a booking when the person has said something that a human would recognise as a stop signal. Getting the handoff boundary right mattered more than any prompt tuning, because a bad handoff costs a lead permanently while a clumsy sentence costs nothing.",
+    },
+    outcome:
+      "Of 7,414 leads processed in the first eleven weeks, 1,664 held a real conversation, 293 booked a meeting and 86 closed. Reps stopped spending their day on unqualified leads.",
+    demoNote:
+      "The demo uses invented agents, fake numbers and a written transcript. No real customer conversation appears anywhere in it.",
+  },
+  {
     slug: "command-center",
     name: "Automations Command Center",
     tagline: "Automation health, and what breaks downstream",
@@ -59,40 +93,6 @@ export const projects: Project[] = [
       "The graph surfaced chains nobody had documented, including cross-platform ones, and made a 2.6x platform overspend traceable to the specific flows responsible.",
     demoNote:
       "The demo runs on synthetic automations and a synthetic dependency graph. The structure, health model and interactions match the real tool.",
-  },
-  {
-    slug: "agents-hub",
-    name: "Richer AI Agents Hub",
-    tagline: "WhatsApp AI agents that qualify leads",
-    handle: "agents-hub",
-    client: "Richer College, first agent for Setton Brothers",
-    role: "Sole engineer",
-    period: "2025–2026",
-    summary:
-      "One system running several AI agents, each on its own WhatsApp number, qualifying inbound leads in Hebrew before a salesperson ever opens the conversation.",
-    stack: ["React", "Supabase", "WhatsApp Business API", "OpenAI", "Langfuse", "Vercel"],
-    scale: [
-      { label: "Leads processed", value: "7,414" },
-      { label: "Engaged in conversation", value: "1,664" },
-      { label: "Meetings booked", value: "293" },
-      { label: "Deals closed", value: "86" },
-    ],
-    problem:
-      "The business bought cheap, low-intent leads in volume. Reps burned their day on people who would never buy, and the genuinely interested ones waited hours for a first reply, and by then they had cooled. The instinct was to hire more reps. The actual problem was that no qualification happened before human time was spent.",
-    build: [
-      "Built a multi-agent architecture: one shared platform, several independent agents, each with its own WhatsApp number, prompt and configuration.",
-      "Each agent opens the conversation in Hebrew within seconds, asks the qualifying questions a rep would ask, handles the common hesitations, and books a meeting when the lead is ready.",
-      "Anything outside the agent's scope hands off to a human with the conversation history attached, so the rep starts informed instead of starting over.",
-      "Instrumented every conversation with Langfuse, so prompt changes could be judged on booking rate rather than on how the output read.",
-    ],
-    hardPart: {
-      title: "Knowing when to stop talking",
-      body: "The failure mode of a qualification agent isn't a wrong answer, it's refusing to let go: pushing for a booking when the person has said something that a human would recognise as a stop signal. Getting the handoff boundary right mattered more than any prompt tuning, because a bad handoff costs a lead permanently while a clumsy sentence costs nothing.",
-    },
-    outcome:
-      "Of 7,414 leads processed in the first eleven weeks, 1,664 held a real conversation, 293 booked a meeting and 86 closed. Reps stopped spending their day on unqualified leads.",
-    demoNote:
-      "The demo uses invented agents, fake numbers and a written transcript. No real customer conversation appears anywhere in it.",
   },
   {
     slug: "richertask",

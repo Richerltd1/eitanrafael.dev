@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Recruiters come first: in-house and agency recruiters screening for Forward Deployed Engineer, Solutions Engineer and automation or AI-agent roles, mostly at Israeli hi-tech and AI companies. They skim for about 90 seconds, on a laptop or a phone, usually after clicking a link from LinkedIn or a job application.
+Recruiters come first: in-house and agency recruiters screening for Forward Deployed Engineer and GTM Engineer roles first, then Solutions and automation roles, mostly at Israeli hi-tech and AI companies. They skim for about 90 seconds, on a laptop or a phone, usually after clicking a link from LinkedIn or a job application.
 
 Hiring managers and engineering leads come second. They open a case study and the demo inside it to check the work is real.
 

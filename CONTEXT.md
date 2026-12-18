@@ -1,6 +1,6 @@
 # Portfolio
 
-Eitan Rafael's engineering portfolio. Its single job is to convince a Forward Deployed / Solutions Engineer hiring manager that he ships production systems inside real businesses — by letting them run those systems, not read about them.
+Eitan Rafael's engineering portfolio. Its single job is to convince a Forward Deployed / GTM Engineer hiring manager that he ships production systems inside real businesses — by letting them run those systems, not read about them.
 
 ## Language
 
