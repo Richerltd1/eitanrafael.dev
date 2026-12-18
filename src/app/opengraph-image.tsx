@@ -24,7 +24,7 @@ const INK = "#15130f";
 const INK_SOFT = "#4a463d";
 
 // The home page's ROLE line, word for word.
-const ROLE = "Automation & AI agent engineer";
+const ROLE = "Forward Deployed & GTM engineer";
 
 const STUB = 156;
 const NAME_SIZE = 232;
@@ -103,7 +103,7 @@ export default async function OpengraphImage() {
                 display: "flex",
               }}
             >
-              ~340 automations in production at Richer LTD
+              293 meetings and 86 deals from one WhatsApp sales agent
             </div>
           </div>
           <div
