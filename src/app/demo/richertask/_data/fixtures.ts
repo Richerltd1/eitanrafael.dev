@@ -83,8 +83,28 @@ export function dayDate(weekStart: string, day: number): string {
   return `${dd}/${mm}`;
 }
 
+const MONTHS = [
+  "ינואר",
+  "פברואר",
+  "מרץ",
+  "אפריל",
+  "מאי",
+  "יוני",
+  "יולי",
+  "אוגוסט",
+  "ספטמבר",
+  "אוקטובר",
+  "נובמבר",
+  "דצמבר",
+] as const;
+
+/** Written the way the real app's week picker writes it: "2 אוגוסט - 6 אוגוסט 2026". */
 export function weekRange(weekStart: string): string {
-  return `${dayDate(weekStart, 0)} – ${dayDate(weekStart, 4)}`;
+  const base = new Date(`${weekStart}T00:00:00Z`).getTime();
+  const from = new Date(base);
+  const to = new Date(base + 4 * DAY_MS);
+  const day = (d: Date) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return `${day(from)} - ${day(to)} ${to.getUTCFullYear()}`;
 }
 
 /** The week's deadline is Friday 00:00, i.e. the end of Thursday. */
@@ -157,10 +177,10 @@ export const STATUS_TONE: Record<
   { text: string; chip: string; dot: string; bar: string }
 > = {
   planned: {
-    text: "text-subtle",
-    chip: "border-ink-700 bg-ink-800 text-subtle",
-    dot: "bg-ink-600",
-    bar: "bg-ink-600",
+    text: "text-info",
+    chip: "border-info/25 bg-info/10 text-info",
+    dot: "bg-info",
+    bar: "bg-info",
   },
   in_progress: {
     text: "text-warn",
@@ -181,10 +201,10 @@ export const STATUS_TONE: Record<
     bar: "bg-fault",
   },
   carried_over: {
-    text: "text-accent",
-    chip: "border-accent/30 bg-accent/10 text-accent",
-    dot: "bg-accent",
-    bar: "bg-accent",
+    text: "text-carried",
+    chip: "border-carried/25 bg-carried/10 text-carried",
+    dot: "bg-carried",
+    bar: "bg-carried",
   },
 };
 
@@ -197,7 +217,7 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
 export const PRIORITY_TONE: Record<Priority, string> = {
   High: "border-fault/30 bg-fault/10 text-fault",
   Medium: "border-warn/30 bg-warn/10 text-warn",
-  Low: "border-ink-700 bg-ink-800 text-subtle",
+  Low: "border-info/25 bg-info/10 text-info",
 };
 
 /* ------------------------------------------------------------------- estate  */

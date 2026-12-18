@@ -40,6 +40,7 @@ export function WeeklyBoard({
   onMove,
   onMoveToDay,
   onOpen,
+  spotlightId = null,
 }: {
   entries: WeeklyEntry[];
   grouping: "day" | "status";
@@ -51,6 +52,8 @@ export function WeeklyBoard({
   onMove: (id: string, day: number) => void;
   onMoveToDay: (id: string, day: number) => void;
   onOpen: (id: string) => void;
+  /** A task the case study's guide is pointing at. */
+  spotlightId?: string | null;
 }) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropDay, setDropDay] = useState<number | null>(null);
@@ -135,7 +138,7 @@ export function WeeklyBoard({
       </p>
 
       {canReorder && (
-        <p className="font-mono text-[10.5px] text-faint">
+        <p className="tabular-nums text-[10.5px] text-faint">
           גרירה או ↑↓ מעבירות משימה בין ימים
         </p>
       )}
@@ -211,7 +214,7 @@ export function WeeklyBoard({
               <span className="text-[12.5px] font-medium">{section.title}</span>
               {section.meta && (
                 <span
-                  className="font-mono text-[10.5px] text-muted-foreground"
+                  className="tabular-nums text-[10.5px] text-muted-foreground"
                   dir="ltr"
                 >
                   {section.meta}
@@ -235,7 +238,7 @@ export function WeeklyBoard({
                     />
                   </span>
                 )}
-                <span className="font-mono text-[10.5px] text-muted-foreground">
+                <span className="tabular-nums text-[10.5px] text-muted-foreground">
                   {grouping === "day"
                     ? `${done}/${total}`
                     : section.entries.length}
@@ -257,6 +260,7 @@ export function WeeklyBoard({
                   return (
                     <div
                       key={entry.id}
+                      data-entry-id={entry.id}
                       ref={(el) => {
                         if (el) cardRefs.current.set(entry.id, el);
                         else cardRefs.current.delete(entry.id);
@@ -319,6 +323,7 @@ export function WeeklyBoard({
                           onStatus={onStatus}
                           onMove={onMove}
                           onOpen={onOpen}
+                          spotlight={entry.id === spotlightId}
                           canMove={
                             nextWeekStart !== undefined &&
                             entry.status !== "carried_over"

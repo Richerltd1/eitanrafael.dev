@@ -59,8 +59,8 @@ test.describe("regressions", () => {
       page,
     }) => {
       await page.goto(route);
-      // The hero portrait parks itself in the right gutter with a negative
-      // margin, which once pushed the whole page sideways.
+      // Edge-to-edge display type and the dragged Character are the usual
+      // suspects for pushing a page sideways.
       const overflow = await page.evaluate(() => {
         const de = document.documentElement;
         return de.scrollWidth - de.clientWidth;
@@ -99,7 +99,8 @@ test.describe("regressions", () => {
   test("text tokens meet WCAG AA on every surface they are used on", async ({
     page,
   }) => {
-    await page.goto("/");
+    // The dark ink ramp now lives on in the demo clones only.
+    await page.goto("/demo/command-center");
 
     // The handoff quoted faint at 4.6:1, which held against the page
     // background but not against cards, where most of those labels live.
@@ -135,6 +136,55 @@ test.describe("regressions", () => {
         }
       return bad;
     });
+
+    expect(failures).toEqual([]);
+  });
+
+  test("the poster palette meets WCAG AA wherever it is used", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // Every text-on-surface pair the poster pages actually use. Ink on
+    // cobalt (2.4:1) is deliberately absent: it is never used.
+    const pairs: [string, string, number][] = [
+      ["--color-ink", "--color-paper", 4.5],
+      ["--color-ink-soft", "--color-paper", 4.5],
+      ["--color-cobalt", "--color-paper", 4.5],
+      ["--color-paper", "--color-cobalt", 4.5],
+      ["--color-mist", "--color-cobalt", 4.5],
+      ["--color-paper", "--color-ink", 4.5],
+    ];
+    const failures = await page.evaluate((pairs) => {
+      const hex = (h: string) => {
+        const n = parseInt(h.slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      };
+      const lin = (c: number) => {
+        c /= 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      };
+      const lum = ([r, g, b]: number[]) =>
+        0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      const read = (name: string) =>
+        getComputedStyle(document.documentElement)
+          .getPropertyValue(name)
+          .trim();
+      const bad: string[] = [];
+      for (const [fg, bg, min] of pairs) {
+        const a = read(fg);
+        const b = read(bg);
+        if (!a || !b) {
+          bad.push(`${fg} or ${bg} is not defined`);
+          continue;
+        }
+        const l1 = lum(hex(a));
+        const l2 = lum(hex(b));
+        const r = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        if (r < min) bad.push(`${fg} on ${bg} = ${r.toFixed(2)}`);
+      }
+      return bad;
+    }, pairs);
 
     expect(failures).toEqual([]);
   });

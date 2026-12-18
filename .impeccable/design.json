@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T08:48:18+00:00",
+  "title": "Design System: Eitan Rafael, engineering portfolio",
+  "extensions": {
+    "colorMeta": {
+      "cobalt": {
+        "role": "primary",
+        "displayName": "Print Cobalt",
+        "canonical": "oklch(45.7% 0.222 266.3)",
+        "tonalRamp": [
+          "#02003a",
+          "#06116e",
+          "#142da7",
+          "#2a50d6",
+          "#537be6",
+          "#80a2f6",
+          "#b1c9fe",
+          "#e7effe"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Poster Cream",
+        "canonical": "oklch(93.8% 0.021 85.9)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#262523",
+          "#434240",
+          "#63615d",
+          "#85827c",
+          "#a9a59b",
+          "#cec9bc",
+          "#f5eedf"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Press Black",
+        "canonical": "oklch(18.8% 0.009 84.6)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#272521",
+          "#43423e",
+          "#62615e",
+          "#838280",
+          "#a5a5a4",
+          "#c9c9c8",
+          "#efeeed"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "oklch(39.5% 0.016 86.9)",
+        "tonalRamp": [
+          "#0d0b07",
+          "#28251e",
+          "#454239",
+          "#646159",
+          "#85827b",
+          "#a7a5a0",
+          "#cac9c6",
+          "#efeeed"
+        ]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Cobalt Mist",
+        "canonical": "oklch(86.6% 0.051 275.4)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#242529",
+          "#404248",
+          "#5e616d",
+          "#7d8195",
+          "#9ea4be",
+          "#c0c7e9",
+          "#eaeeff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The name, once per page; case-study titles. From md: min(17vw, 30svh)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section heads; case-study chapters step down to clamp(2.75rem, 5vw, 4.5rem)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "System names in lists."
+      },
+      "role": {
+        "displayName": "Role",
+        "purpose": "The single role line under the name."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All reading text, 46 to 58ch; 1.625 line-height for long passages."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Stat values and every checkable number, tabular."
+      },
+      "nav": {
+        "displayName": "Nav",
+        "purpose": "Header and back links."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Names under stats, keys of fact lists."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Every load, reveal and landing animation."
+      },
+      {
+        "name": "rise",
+        "value": "1100ms ease-out-expo, translateY(108%) to 0 inside a clipping line",
+        "purpose": "Headline lines rising from behind their baseline on load (k-rise) and scroll (1000ms)."
+      },
+      {
+        "name": "settle",
+        "value": "opacity 700ms + translate 1.25rem 900ms, ease-out-expo",
+        "purpose": "Blocks settling in on scroll (k-block)."
+      },
+      {
+        "name": "slide",
+        "value": "scroll-linked translateX(-18%) to 0, range entry 0% to cover 45%",
+        "purpose": "The contact sheet's giant 'Email me'."
+      },
+      {
+        "name": "breathe",
+        "value": "4.2s ease-in-out infinite, scaleY 1.012",
+        "purpose": "The Character at rest."
+      },
+      {
+        "name": "land",
+        "value": "560ms ease-out-expo squash",
+        "purpose": "The Character landing after a long drop."
+      },
+      {
+        "name": "hover-fill",
+        "value": "150 to 200ms colour transition",
+        "purpose": "Buttons, strip cells, system rows and the demo slab changing field colour."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "Under prefers-reduced-motion nothing moves; content is always visible without JS."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "note": "Demos boot in place from here; below it they open in a new tab."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The filled action of the pair, 'Email me'.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Email me <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></a>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;background:var(--color-cobalt, #1f40d0);color:var(--color-paper, #f1eadb);padding:12px 20px;font-family:Geist, var(--font-geist, ui-sans-serif), system-ui, sans-serif;font-weight:600;font-size:16px;text-decoration:none;border-radius:0;transition:background-color .15s,color .15s}.ds-btn-primary:hover{background:var(--color-ink, #15130f)}.ds-btn-primary:focus-visible{outline:3px solid var(--color-cobalt, #1f40d0);outline-offset:3px}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "The outlined action of the pair, 'Download résumé'.",
+      "html": "<a class=\"ds-btn-outline\" href=\"#\">Download résumé <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 4v12M6 11l6 6 6-6M5 20h14\"/></svg></a>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;background:transparent;color:var(--color-ink, #15130f);border:2px solid var(--color-ink, #15130f);padding:10px 20px;font-family:Geist, var(--font-geist, ui-sans-serif), system-ui, sans-serif;font-weight:600;font-size:16px;text-decoration:none;border-radius:0;transition:background-color .15s,color .15s}.ds-btn-outline:hover{background:var(--color-ink, #15130f);color:var(--color-paper, #f1eadb)}.ds-btn-outline:focus-visible{outline:3px solid var(--color-cobalt, #1f40d0);outline-offset:3px}"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Mono uppercase links set straight on the cobalt sheet.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">Systems</a><a href=\"#\">Résumé</a><a href=\"#\">Email</a></nav>",
+      "css": ".ds-nav{display:flex;gap:24px;background:var(--color-cobalt, #1f40d0);color:var(--color-paper, #f1eadb);padding:16px 24px;font-family:'Geist Mono', var(--font-geist-mono, ui-monospace), monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase}.ds-nav a{color:inherit;text-decoration:none}.ds-nav a:hover{text-decoration:underline}.ds-nav a:focus-visible{outline:3px solid var(--color-paper, #f1eadb);outline-offset:3px}"
+    },
+    {
+      "name": "Systems Strip Cell",
+      "kind": "custom",
+      "refersTo": "system-row",
+      "description": "One cell of the first screen's systems strip; fills cobalt on hover.",
+      "html": "<a class=\"ds-strip-cell\" href=\"#\"><span class=\"ds-strip-name\">RicherTask</span><span class=\"ds-strip-tag\">Weekly planning board for a college's staff</span></a>",
+      "css": ".ds-strip-cell{display:flex;flex-direction:column;gap:2px;max-width:340px;background:var(--color-paper, #f1eadb);color:var(--color-ink, #15130f);border-left:2px solid var(--color-ink, #15130f);padding:12px 20px;font-family:Geist, var(--font-geist, ui-sans-serif), system-ui, sans-serif;text-decoration:none;transition:background-color .15s,color .15s}.ds-strip-name{font-weight:600;font-size:16px}.ds-strip-tag{font-size:14px;color:var(--color-ink-soft, #4a463d);transition:color .15s}.ds-strip-cell:hover{background:var(--color-cobalt, #1f40d0);color:var(--color-paper, #f1eadb)}.ds-strip-cell:hover .ds-strip-tag{color:var(--color-mist, #c9d1f5)}.ds-strip-cell:focus-visible{outline:3px solid var(--color-cobalt, #1f40d0);outline-offset:3px}"
+    },
+    {
+      "name": "System Row",
+      "kind": "card",
+      "refersTo": "system-row",
+      "description": "A full-width list row: gothic name, summary, mono stats, link. Fills cobalt on hover.",
+      "html": "<a class=\"ds-row\" href=\"#\"><div><h3 class=\"ds-row-name\">RicherTask</h3><p class=\"ds-row-body\">Task and weekly planning for the college's staff, in Hebrew.</p></div><dl class=\"ds-row-stats\"><div><dd>1,300+</dd><dt>Commits</dt></div><div><dd>Daily</dd><dt>Used in production</dt></div></dl><span class=\"ds-row-link\">Open the case study <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></span></a>",
+      "css": ".ds-row{display:grid;grid-template-columns:1.45fr 1fr auto;gap:48px;align-items:start;background:var(--color-paper, #f1eadb);color:var(--color-ink, #15130f);border-top:2px solid var(--color-ink, #15130f);padding:44px 40px;font-family:Geist, var(--font-geist, ui-sans-serif), system-ui, sans-serif;text-decoration:none;transition:background-color .2s,color .2s}.ds-row-name{margin:0;font-family:'League Gothic', var(--font-gothic, sans-serif);font-weight:400;font-size:84px;line-height:.88;text-transform:uppercase}.ds-row-body{margin:16px 0 0;font-size:17px;line-height:1.375;max-width:52ch}.ds-row-stats{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:0}.ds-row-stats dd{margin:0;font-family:'Geist Mono', var(--font-geist-mono, ui-monospace), monospace;font-size:22px;line-height:1.25;font-variant-numeric:tabular-nums}.ds-row-stats dt{margin-top:4px;font-family:'Geist Mono', var(--font-geist-mono, ui-monospace), monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-ink-soft, #4a463d);transition:color .2s}.ds-row-link{display:inline-flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}.ds-row-link svg{transition:transform .2s}.ds-row:hover{background:var(--color-cobalt, #1f40d0);color:var(--color-paper, #f1eadb)}.ds-row:hover .ds-row-stats dt{color:var(--color-mist, #c9d1f5)}.ds-row:hover .ds-row-link svg{transform:translateX(4px)}.ds-row:focus-visible{outline:3px solid var(--color-cobalt, #1f40d0);outline-offset:3px}"
+    },
+    {
+      "name": "Demo Facade Slab",
+      "kind": "custom",
+      "refersTo": "demo-slab",
+      "description": "The corner slab over a demo still that boots the demo in place.",
+      "html": "<button class=\"ds-slab\" type=\"button\"><span class=\"ds-slab-play\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7 4.5v15l12-7.5z\"/></svg></span><span class=\"ds-slab-text\"><span class=\"ds-slab-title\">Start the demo</span><span class=\"ds-slab-note\">Loads here, on synthetic data</span></span></button>",
+      "css": ".ds-slab{display:inline-flex;align-items:flex-end;gap:20px;background:var(--color-cobalt, #1f40d0);color:var(--color-paper, #f1eadb);border:0;border-radius:0;padding:24px 36px 24px 24px;cursor:pointer;text-align:left;transition:background-color .2s,color .2s}.ds-slab-play{display:flex;align-items:center;justify-content:center;width:64px;height:64px;background:var(--color-paper, #f1eadb);color:var(--color-cobalt, #1f40d0);transition:background-color .2s,color .2s}.ds-slab-text{display:flex;flex-direction:column;gap:8px}.ds-slab-title{font-family:'League Gothic', var(--font-gothic, sans-serif);font-size:68px;line-height:.85;text-transform:uppercase}.ds-slab-note{font-family:'Geist Mono', var(--font-geist-mono, ui-monospace), monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-mist, #c9d1f5);transition:color .2s}.ds-slab:hover{background:var(--color-paper, #f1eadb);color:var(--color-ink, #15130f)}.ds-slab:hover .ds-slab-play{background:var(--color-cobalt, #1f40d0);color:var(--color-paper, #f1eadb)}.ds-slab:hover .ds-slab-note{color:var(--color-ink-soft, #4a463d)}.ds-slab:focus-visible{outline:3px solid var(--color-cobalt, #1f40d0);outline-offset:3px}"
+    },
+    {
+      "name": "Stat",
+      "kind": "custom",
+      "refersTo": "data",
+      "description": "A Data value over its Label, used in system rows and case-study facts.",
+      "html": "<div class=\"ds-stat\"><div class=\"ds-stat-value\">~340</div><div class=\"ds-stat-label\">Automations in production</div></div>",
+      "css": ".ds-stat{background:var(--color-paper, #f1eadb);color:var(--color-ink, #15130f);padding:16px}.ds-stat-value{font-family:'Geist Mono', var(--font-geist-mono, ui-monospace), monospace;font-size:22px;line-height:1.25;font-variant-numeric:tabular-nums}.ds-stat-label{margin-top:4px;font-family:'Geist Mono', var(--font-geist-mono, ui-monospace), monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-ink-soft, #4a463d)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Recruiter's Poster",
+    "overview": "One bold printed sheet: who he is, what he does, one line of proof, two actions. The page is built from flat fields of colour the way a screen-printed poster is built from inks. Cobalt is laid down as whole regions (the name sheet, the hard-part band, the contact sheet, hover fills); cream paper carries the reading; black does the type and the rules. Nothing floats above anything else.\n\nType does the shouting. The name, section heads and system names are set in a condensed gothic at poster scale, and they move: lines rise from behind their own baseline on load and on scroll, and the closing \"Email me\" slides in as the contact sheet arrives. Small facts speak in a mono voice, so every number reads as data rather than as prose.\n\nThe pixel Character is the only illustration. He stands on the sheet unframed, alive but anchored: he breathes, blinks, follows the cursor with his eyes, grins on hover, and can be grabbed and flung by a mouse. He never leaves the first screen.",
+    "keyCharacteristics": [
+      "Cobalt as a field colour, never a thin accent.",
+      "Condensed gothic display at poster scale; Geist for reading; Geist Mono for numbers and labels.",
+      "Hard edges everywhere: 0px radius, 2px black rules, no shadows, no gradients, no glass.",
+      "Kinetic type that is progressive enhancement: all content ships visible, and reduced motion means no movement at all.",
+      "One illustration, the Character, with no frame or label."
+    ],
+    "rules": [
+      {
+        "name": "The Field Rule",
+        "body": "Cobalt is laid down as a region or a full hover fill, never as a hairline, an underline or a small badge. If the cobalt on a screen is thinner than a button, it is the wrong use.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Black-On-Blue Rule",
+        "body": "Never set ink on cobalt (2.4:1). On cobalt, text is paper (6.5:1) or mist (5.2:1). When a row turns cobalt on hover, its secondary text switches from ink-soft to mist with it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono Numbers Rule",
+        "body": "Every number a reader might check (stats, counts, dates, the email address, routes) is set in Geist Mono with tabular figures, in prose as well as in tables.",
+        "section": "typography"
+      },
+      {
+        "name": "The Gothic Is Uppercase Rule",
+        "body": "League Gothic is only used uppercase and only at title size or larger. Below about 2.75rem it stops reading as a poster and starts reading as a squeezed label.",
+        "section": "typography"
+      },
+      {
+        "name": "The Printed Sheet Rule",
+        "body": "If a treatment could not be screen-printed in three flat inks (a drop shadow, a glow, a gradient, frosted glass), it does not belong here.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** lay cobalt down as whole regions or full hover fills (The Field Rule).",
+      "**Do** set every checkable number in Geist Mono with tabular figures.",
+      "**Do** separate rows and cells with 2px black rules instead of gaps, cards or shadows.",
+      "**Do** ship every word visible in the server HTML. Load animations run only when the visitor allows motion; scroll reveals hide only what the Reveal component has marked after hydration.",
+      "**Do** switch secondary text to mist whenever its surface turns cobalt."
+    ],
+    "donts": [
+      "**Don't** set ink on cobalt; use paper or mist (The No Black-On-Blue Rule).",
+      "**Don't** round a corner, add a shadow, a gradient or a blur (The Printed Sheet Rule).",
+      "**Don't** use League Gothic in lowercase or below title size.",
+      "**Don't** add a second illustration, or put the Character in a frame, card or label.",
+      "**Don't** move the Character out of the first screen or change his face by section.",
+      "**Don't** restyle the demos to match the poster; they keep their own look and their synthetic-data badge."
+    ]
+  }
+}

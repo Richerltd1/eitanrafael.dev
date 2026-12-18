@@ -1,0 +1,172 @@
+/* The poster world: home page and case studies (ADR 0004).
+
+   Two rules hold everywhere in this file:
+   - Everything is visible without it. Load animations play only when the
+     visitor allows motion, and scroll reveals only hide what Reveal has
+     stamped with data-hidden after hydration (ADR 0003).
+   - Hard edges. No shadows, no gradients, no rounded cards. */
+
+@layer base {
+  /* Cobalt behind the page, so an overscroll at either end shows the same
+     colour as the sheet it pulls past (both ends of every poster page are
+     cobalt). */
+  html:has(.poster-root) {
+    color-scheme: light;
+    background-color: var(--color-cobalt);
+    scrollbar-color: var(--color-ink) var(--color-paper);
+  }
+  html:has(.poster-root) body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+  html:has(.poster-root) * {
+    scrollbar-color: var(--color-ink) transparent;
+  }
+  html:has(.poster-root) ::-webkit-scrollbar-track {
+    background: var(--color-paper);
+  }
+  html:has(.poster-root) ::-webkit-scrollbar-thumb {
+    background: var(--color-ink);
+    border-color: var(--color-paper);
+    border-radius: 0;
+  }
+
+  .poster-root ::selection {
+    background: var(--color-cobalt);
+    color: var(--color-paper);
+  }
+  .poster-root .on-cobalt ::selection {
+    background: var(--color-paper);
+    color: var(--color-cobalt);
+  }
+
+  .poster-root a {
+    text-decoration: none;
+  }
+
+  .poster-root :focus-visible {
+    outline: 3px solid var(--color-cobalt);
+    outline-offset: 3px;
+    border-radius: 0;
+  }
+  .poster-root .on-cobalt :focus-visible,
+  .poster-root .on-cobalt:focus-visible {
+    outline-color: var(--color-paper);
+  }
+
+  .poster-root dd,
+  .poster-root td {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* A headline line clips its own text, so the words can rise into view from
+   behind their own baseline. The padding keeps ascenders and descenders
+   inside the clip. */
+.k-line {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+}
+.k-line > span {
+  display: block;
+}
+
+/* Landing squash, played once when the Character is dropped from far away. */
+.k-lander {
+  transform-origin: 50% 100%;
+}
+.k-lander[data-land] {
+  animation: k-land 560ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* On load: the first screen. Each piece sets its own --d. */
+  .k-rise > span {
+    animation: k-rise 1100ms var(--ease-out-expo) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .k-up {
+    animation: k-up 1200ms var(--ease-out-expo) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .k-fade {
+    animation: k-fade 800ms var(--ease-out-expo) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .k-breathe {
+    transform-origin: 50% 100%;
+    animation: k-breathe 4.2s ease-in-out infinite;
+  }
+
+  /* On scroll: headline lines rise, blocks settle. */
+  [data-reveal] .k-line > span {
+    transition: transform 1000ms var(--ease-out-expo);
+    transition-delay: var(--d, 0ms);
+  }
+  [data-reveal][data-hidden] .k-line > span {
+    transform: translateY(108%);
+  }
+  [data-reveal] .k-block,
+  .k-block[data-reveal] {
+    transition:
+      opacity 700ms var(--ease-out-expo),
+      translate 900ms var(--ease-out-expo);
+    transition-delay: var(--d, 0ms);
+  }
+  [data-reveal][data-hidden] .k-block,
+  .k-block[data-reveal][data-hidden] {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+
+  /* The one scroll-linked moment: the closing line slides in as the contact
+     sheet arrives, and is fully in place by the time it is readable. */
+  @supports (animation-timeline: view()) {
+    .k-slide {
+      animation: k-slide linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+
+@keyframes k-rise {
+  from {
+    transform: translateY(108%);
+  }
+}
+@keyframes k-up {
+  from {
+    transform: translateY(14%);
+    opacity: 0;
+  }
+}
+@keyframes k-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes k-breathe {
+  50% {
+    transform: scaleY(var(--breathe, 1.012));
+  }
+}
+@keyframes k-slide {
+  from {
+    transform: translateX(-18%);
+  }
+}
+@keyframes k-land {
+  30% {
+    transform: scale(1.06, 0.92);
+  }
+  55% {
+    transform: scale(0.97, 1.04);
+  }
+  80% {
+    transform: scale(1.01, 0.99);
+  }
+}

@@ -1,6 +1,6 @@
 # Portfolio
 
-Eitan Rafael's engineering portfolio. Its single job is to convince a Forward Deployed / Solutions Engineer hiring manager that he ships production systems inside real businesses — by letting them run those systems, not read about them.
+Eitan Rafael's engineering portfolio. Its single job is to convince a Forward Deployed / GTM Engineer hiring manager that he ships production systems inside real businesses — by letting them run those systems, not read about them.
 
 ## Language
 
@@ -23,6 +23,10 @@ _Avoid_: fake data, dummy data, test data, seed data
 **Engagement**:
 A client relationship through Ethed. Richer LTD is the exclusive engagement; Setton Brothers and StepUp are separate ones.
 _Avoid_: job, contract, gig
+
+**Character**:
+The pixel-art figure of Eitan on the home page, with seven finished faces. He stands on the page without a frame and reacts to the visitor (blink, breathe, eyes, hover, grab).
+_Avoid_: avatar, mascot, portrait card
 
 **Health**:
 The state of an automation in the Command Center's model — healthy, warning or failing. The site borrows Health's colour semantics as its palette, so these three words carry visual meaning throughout.
