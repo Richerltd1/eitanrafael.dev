@@ -37,4 +37,4 @@ no new fonts; health colours keep meaning; every existing interaction keeps work
       hierarchy; mobile pass.
 - [x] 5. Verify: `npm run build`, `npm run test:e2e` (update tests only where copy
       changed on purpose), visual review desktop + mobile, impeccable detect.
-- [ ] 6. Ship: show Eitan, deploy only after approval.
+- [x] 6. Ship: superseded by the poster redesign (ADR 0004), approved and live 2026-12-18.
